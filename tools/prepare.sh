@@ -5,6 +5,8 @@ TARGET="${1:?Pass an empty build directory}"
 mkdir -p "$TARGET"
 flutter create --no-pub --platforms=android,ios --org com.hey966 --project-name membership_hub "$TARGET"
 rm -rf "$TARGET/test"
+# The source uses SDK analyzer defaults, not the template flutter_lints package.
+rm -f "$TARGET/analysis_options.yaml"
 cp -R "$ROOT/lib" "$ROOT/assets" "$ROOT/test" "$TARGET/"
 cp "$ROOT/pubspec.yaml" "$TARGET/"
 cp "$ROOT/platform/android/MainActivity.kt" "$TARGET/android/app/src/main/kotlin/com/hey966/membership_hub/MainActivity.kt"
