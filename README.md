@@ -1,1 +1,20 @@
 # Membership-Hub
+跨平台會員快速搜尋與跳轉系統（自用，不上架）。
+
+Flutter / Dart，共用 Android、iOS 程式碼。第一版為 MVP。
+
+## 功能
+- 搜尋名稱、別名、分類及近似拼字；收藏、使用頻率、本機自訂會員。
+- Android：開啟已安裝商家 App；iOS：僅採可驗證的 Universal Link / LINE / 網頁入口，尚無商家專屬 iOS scheme。
+- 商家資料：assets/merchants.json；手動更新及離線快取。未提供入口的欄位留空，不猜測。
+- 不收集帳密，收藏及自訂資料只存在裝置。初期以字母圖示代替正式商標。
+
+## 編譯
+GitHub Actions > Build mobile > Run workflow（或推送後自動執行）。
+tools/prepare.sh 以 Flutter SDK 建立平台專案，再覆蓋本儲存庫的程式及 Android bridge。
+Android 產出 debug APK（可側載，後續更新可能需要相同簽署金鑰）；iOS 產出無簽署 .app ZIP，不能直接安裝。iOS 免費簽署仍待解決。
+本地有 Flutter SDK 時：bash tools/prepare.sh /tmp/membership_hub；cd /tmp/membership_hub；flutter analyze；flutter test；flutter build apk --debug。
+商家資料來源記錄於 JSON。商家 App 主頁與 LINE 官方帳號不保證直達會員條碼。
+
+## 版本
+0.1.0：基礎功能；仍需 CI 及實機驗證。

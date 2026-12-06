@@ -1,0 +1,62 @@
+[
+  {
+    "id": "familymart",
+    "name": "全家便利商店",
+    "category": "超商",
+    "keywords": [
+      "全家",
+      "FamilyMart",
+      "Fami"
+    ],
+    "androidPackage": "grasea.familife",
+    "web": "https://www.family.com.tw/Marketing/zh/Member",
+    "source": "https://play.google.com/store/apps/details?id=grasea.familife",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "openpoint",
+    "name": "7-ELEVEN / OPENPOINT",
+    "category": "超商",
+    "keywords": [
+      "711",
+      "7-11",
+      "小七",
+      "統一超商",
+      "OPENPOINT",
+      "open point"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "source": "https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "pxmart",
+    "name": "全聯福利中心",
+    "category": "購物",
+    "keywords": [
+      "全聯",
+      "PX Mart",
+      "PX Pay",
+      "pxpay"
+    ],
+    "androidPackage": "com.pxmart.android",
+    "source": "https://play.google.com/store/apps/details?id=com.pxmart.android",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "starbucks",
+    "name": "星巴克",
+    "category": "飲料",
+    "keywords": [
+      "Starbucks",
+      "星禮程",
+      "咖啡"
+    ],
+    "androidPackage": "com.starbucks.tw",
+    "line": "https://line.me/R/ti/p/@starbuckstw",
+    "web": "https://www.starbucks.com.tw/faq/lineqa.jspx",
+    "source": "https://play.google.com/store/apps/details?id=com.starbucks.tw",
+    "lineSource": "https://tw.linebiz.com/case-study/20220727-STARBUCKS/",
+    "verifiedAt": "2026-12-06"
+  }
+]

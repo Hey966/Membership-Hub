@@ -1,0 +1,57 @@
+import 'dart:convert';
+
+class Merchant {
+  final String id, name, category, androidPackage, iosLink, line, web, source, verifiedAt, lineSource;
+  final List<String> keywords;
+  const Merchant({required this.id, required this.name, required this.category,
+    this.keywords = const [], this.androidPackage = '', this.iosLink = '',
+    this.line = '', this.web = '', this.source = '', this.verifiedAt = '', this.lineSource = ''});
+  factory Merchant.fromJson(Map<String, dynamic> j) {
+    String s(String k) => (j[k] as String? ?? '').trim();
+    final m = Merchant(id:s('id'), name:s('name'), category:s('category'),
+      keywords:(j['keywords'] as List? ?? []).cast<String>(),
+      androidPackage:s('androidPackage'), iosLink:s('iosLink'), line:s('line'),
+      web:s('web'), source:s('source'), verifiedAt:s('verifiedAt'), lineSource:s('lineSource'));
+    if (m.id.isEmpty || m.name.isEmpty || m.category.isEmpty ||
+      (m.androidPackage.isNotEmpty && !RegExp(r'^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$').hasMatch(m.androidPackage)) ||
+      [m.iosLink,m.line,m.web,m.source,m.lineSource].any((v)=>v.isNotEmpty && !validHttps(v)) ||
+      [m.androidPackage,m.iosLink,m.line,m.web].every((v)=>v.isEmpty)) {
+      throw const FormatException('Invalid merchant');
+    }
+    return m;
+  }
+  Map<String,dynamic> toJson()=>{'id':id,'name':name,'category':category,'keywords':keywords,
+    'androidPackage':androidPackage,'iosLink':iosLink,'line':line,'web':web,'source':source,
+    'verifiedAt':verifiedAt,'lineSource':lineSource};
+  static bool validHttps(String v) {
+    final u=Uri.tryParse(v);
+    return u!=null && u.scheme=='https' && u.host.isNotEmpty && u.userInfo.isEmpty;
+  }
+  static List<Merchant> decode(String value) {
+    final raw=jsonDecode(value) as List;
+    if(raw.length>10000) throw const FormatException('Catalog too large');
+    final rows=raw.map((j)=>Merchant.fromJson(Map<String,dynamic>.from(j as Map))).toList();
+    if(rows.map((m)=>m.id).toSet().length!=rows.length) throw const FormatException('Duplicate ID');
+    return rows;
+  }
+  String get kinds=>[if(androidPackage.isNotEmpty || iosLink.isNotEmpty)'APP',if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
+  static String normalize(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s\-_/・]+'),'');
+  bool matches(String q) {
+    final k=normalize(q);
+    if(k.isEmpty) return true;
+    final words=[name,category,...keywords].map(normalize);
+    return words.any((w)=>w.contains(k) || (k.length>=3 && (w.length-k.length).abs()<=1 && distance(w,k)<=1));
+  }
+  static int distance(String a,String b) {
+    var prev=List<int>.generate(b.length+1,(i)=>i);
+    for(var i=1;i<=a.length;i++){
+      final next=[i];
+      for(var j=1;j<=b.length;j++){
+        final x=prev[j]+1, y=next[j-1]+1,z=prev[j-1]+(a[i-1]==b[j-1]?0:1);
+        next.add([x,y,z].reduce((a,b)=>a<b?a:b));
+      }
+      prev=next;
+    }
+    return prev.last;
+  }
+}

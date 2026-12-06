@@ -1,0 +1,183 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'merchant.dart';
+
+void main()=>runApp(const HubApp());
+class HubApp extends StatelessWidget {
+  const HubApp({super.key});
+  @override
+  Widget build(BuildContext context)=>MaterialApp(
+    debugShowCheckedModeBanner:false,title:'Membership Hub',
+    locale:const Locale('zh','TW'),
+    supportedLocales:const [Locale('zh','TW'),Locale('en')],
+    localizationsDelegates:GlobalMaterialLocalizations.delegates,
+    theme:ThemeData(colorSchemeSeed:const Color(0xff176b72),useMaterial3:true),
+    darkTheme:ThemeData(colorSchemeSeed:const Color(0xff176b72),brightness:Brightness.dark,useMaterial3:true),
+    home:const HubHome());
+}
+class HubHome extends StatefulWidget {
+  const HubHome({super.key});
+  @override State<HubHome> createState()=>_HubHomeState();
+}
+class _HubHomeState extends State<HubHome> {
+  static const channel=MethodChannel('membership_hub/launcher');
+  static const catalogUrl='https://raw.githubusercontent.com/Hey966/Membership-Hub/main/assets/merchants.json';
+  SharedPreferences? prefs;
+  List<Merchant> catalog=[],custom=[];
+  Set<String> favorites={};
+  Map<String,int> counts={};
+  String query='',category='全部',status='載入中';
+  int tab=0;
+  bool ready=false,busy=false;
+  final search=TextEditingController();
+  List<Merchant> get all=>[...catalog,...custom];
+  @override void initState(){super.initState();load();}
+  @override void dispose(){search.dispose();super.dispose();}
+  Future<void> load() async {
+    try {
+      final p=await SharedPreferences.getInstance();
+      final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
+      var c=bundled;
+      try{final saved=p.getString('catalog');if(saved!=null)c=Merchant.decode(saved);}catch(_){}
+      List<Merchant> mine=[];
+      try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
+      Map<String,int> usage={};
+      try{usage=Map<String,int>.from(jsonDecode(p.getString('counts')??'{}') as Map);}catch(_){}
+      if(!mounted)return;
+      setState((){prefs=p;catalog=c;custom=mine;counts=usage;favorites=(p.getStringList('favorites')??[]).toSet();
+      status=p.getString('updated')??'內建資料';ready=true;});
+    }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
+  }
+  Future<void> save() async {
+    final p=prefs;if(p==null)return;
+    await p.setStringList('favorites',favorites.toList());
+    await p.setString('counts',jsonEncode(counts));
+    await p.setString('custom',jsonEncode(custom.map((m)=>m.toJson()).toList()));
+  }
+  void msg(String value){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value)));}
+  Future<void> refresh({bool silent=false}) async {
+    if(busy||prefs==null)return;
+    setState(()=>busy=true);
+    try{
+      final r=await http.get(Uri.parse(catalogUrl)).timeout(const Duration(seconds:12));
+      if(r.statusCode!=200||r.bodyBytes.length>2000000)throw const FormatException('catalog');
+      final raw=utf8.decode(r.bodyBytes), next=Merchant.decode(raw);
+      if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
+      final p=prefs!;
+      await p.setString('catalog',raw);
+      final date=DateTime.now().toLocal().toString().substring(0,16);
+      await p.setString('updated',date);
+      if(mounted)setState((){catalog=next;status=date;if(!all.any((m)=>m.category==category))category='全部';});
+      if(!silent)msg('商家資料更新完成');
+    }catch(_){if(!silent)msg('更新失敗，保留離線資料');}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<bool> openUrl(String url,{bool universal=false}) async {
+    if(!Merchant.validHttps(url))return false;
+    try{return await launchUrl(Uri.parse(url),mode:universal?LaunchMode.externalNonBrowserApplication:LaunchMode.externalApplication);}catch(_){return false;}
+  }
+  Future<bool> native(Merchant m) async {
+    if(Platform.isAndroid&&m.androidPackage.isNotEmpty){
+      try{if(await channel.invokeMethod<bool>('openPackage',m.androidPackage)==true)return true;}catch(_){}
+    }
+    if(Platform.isIOS&&m.iosLink.isNotEmpty)return openUrl(m.iosLink,universal:true);
+    return false;
+  }
+  Future<void> opened(Merchant m) async {
+    if(!mounted)return;
+    setState(()=>counts[m.id]=(counts[m.id]??0)+1);
+    await save();
+  }
+  Future<void> openMerchant(Merchant m) async {
+    if(await native(m)){await opened(m);return;}
+    if(m.line.isNotEmpty&&await openUrl(m.line)){msg('已開啟 LINE 入口');await opened(m);return;}
+    if(m.web.isNotEmpty&&await openUrl(m.web)){msg('未能開啟 APP，已改用網頁');await opened(m);return;}
+    if(!mounted)return;
+    msg('目前無可用的會員入口，請查看詳細資料');
+    await details(m);
+  }
+  Future<void> toggle(Merchant m) async {
+    setState(()=>favorites.contains(m.id)?favorites.remove(m.id):favorites.add(m.id));
+    await save();
+  }
+  Future<void> details(Merchant m) async {
+    await showModalBottomSheet<void>(context:context,builder:(ctx)=>SafeArea(child:SingleChildScrollView(child:Padding(
+      padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(m.name,style:Theme.of(ctx).textTheme.headlineSmall),Text(m.category+' ・ '+m.kinds),
+      if(m.verifiedAt.isNotEmpty)Text('資料查證：'+m.verifiedAt),
+      const SizedBox(height:12),
+      if(m.androidPackage.isNotEmpty||m.iosLink.isNotEmpty)OutlinedButton(onPressed:() async {if(await native(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 跳轉');}},child:const Text('開啟商家 APP')),
+      if(m.line.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.line)){await opened(m);}else{msg('無法開啟 LINE');}},child:const Text('LINE 會員／官方帳號')),
+      if(m.web.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.web)){await opened(m);}else{msg('無法開啟網頁');}},child:const Text('官方網頁')),
+      if(Platform.isAndroid&&m.androidPackage.isNotEmpty)OutlinedButton(onPressed:()=>openUrl('https://play.google.com/store/apps/details?id='+m.androidPackage),child:const Text('Google Play')),
+      if(m.source.isNotEmpty)TextButton(onPressed:()=>openUrl(m.source),child:const Text('查證來源')),
+      if(m.lineSource.isNotEmpty)TextButton(onPressed:()=>openUrl(m.lineSource),child:const Text('LINE 查證來源')),
+      if(m.id.startsWith('local-'))TextButton(onPressed:() {Navigator.pop(ctx);edit(m);},child:const Text('編輯自訂商家')),
+      if(m.id.startsWith('local-'))TextButton(onPressed:() async {Navigator.pop(ctx);setState((){custom.removeWhere((x)=>x.id==m.id);favorites.remove(m.id);counts.remove(m.id);});await save();},child:const Text('移除自訂商家')),
+    ])))));
+  }
+  Future<void> edit([Merchant? existing]) async {
+    final form=GlobalKey<FormState>();
+    String name=existing?.name??'',cat=existing?.category??'生活',keys=existing?.keywords.join(',')??'',pkg=existing?.androidPackage??'',ios=existing?.iosLink??'',line=existing?.line??'',web=existing?.web??'';
+    final result=await showDialog<Merchant>(context:context,builder:(ctx)=>AlertDialog(title:Text(existing==null?'新增商家':'編輯商家'),content:Form(key:form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextFormField(initialValue:name,decoration:const InputDecoration(labelText:'商家名稱'),onChanged:(v)=>name=v,validator:(v)=>(v??'').trim().isEmpty?'必填':null),
+      TextFormField(initialValue:cat,decoration:const InputDecoration(labelText:'分類'),onChanged:(v)=>cat=v,validator:(v)=>(v??'').trim().isEmpty?'必填':null),
+      TextFormField(initialValue:keys,decoration:const InputDecoration(labelText:'別名（逗號分隔）'),onChanged:(v)=>keys=v),
+      TextFormField(initialValue:pkg,decoration:const InputDecoration(labelText:'Android 套件名稱'),onChanged:(v)=>pkg=v),
+      TextFormField(initialValue:ios,decoration:const InputDecoration(labelText:'iOS Universal Link (HTTPS)'),onChanged:(v)=>ios=v),
+      TextFormField(initialValue:line,decoration:const InputDecoration(labelText:'LINE HTTPS 連結'),onChanged:(v)=>line=v),
+      TextFormField(initialValue:web,decoration:const InputDecoration(labelText:'官方 HTTPS 網頁'),onChanged:(v)=>web=v),
+      const Text('至少提供一個有效入口，不要填寫個人帳密。'),
+    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),FilledButton(onPressed:(){
+      if(!form.currentState!.validate())return;
+      try{
+        final m=Merchant.fromJson({'id':existing?.id??'local-'+DateTime.now().microsecondsSinceEpoch.toString(),'name':name,'category':cat,
+        'keywords':keys.split(RegExp('[,，]')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),'androidPackage':pkg,'iosLink':ios,'line':line,'web':web});
+        Navigator.pop(ctx,m);
+      }catch(_){msg('請確認套件名稱與 HTTPS 入口格式');}
+    },child:const Text('儲存'))]));
+    if(result!=null&&mounted){setState((){custom.removeWhere((m)=>m.id==result.id);custom.add(result);});await save();}
+  }
+  Widget tile(Merchant m)=>Card(child:ListTile(
+    leading:CircleAvatar(child:Text(m.name.characters.first)),
+    title:Text(m.name),subtitle:Text(m.category+' ・ '+m.kinds),
+    onTap:()=>openMerchant(m),onLongPress:()=>details(m),
+    trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+      IconButton(tooltip:'收藏',icon:Icon(favorites.contains(m.id)?Icons.star:Icons.star_border),onPressed:()=>toggle(m)),
+      IconButton(tooltip:'其他入口',icon:const Icon(Icons.more_vert),onPressed:()=>details(m))])));
+  @override Widget build(BuildContext context){
+    final cats=['全部',...all.map((m)=>m.category).toSet().where((c)=>c!='全部')];
+    final list=all.where((m)=>m.matches(query)&&(category=='全部'||m.category==category)&&(tab!=2||favorites.contains(m.id))).toList()
+      ..sort((a,b){final f=(favorites.contains(b.id)?1:0)-(favorites.contains(a.id)?1:0);return f!=0?f:(counts[b.id]??0).compareTo(counts[a.id]??0);});
+    final frequent=all.where((m)=>favorites.contains(m.id)||(counts[m.id]??0)>0).toList()..sort((a,b)=>(counts[b.id]??0).compareTo(counts[a.id]??0));
+    return Scaffold(appBar:AppBar(title:const Text('Membership Hub'),actions:[
+      IconButton(tooltip:'更新商家資料',onPressed:busy?null:()=>refresh(),icon:busy?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.sync))]),
+      floatingActionButton:ready&&tab!=3?FloatingActionButton(onPressed:()=>edit(),tooltip:'新增自訂商家',child:const Icon(Icons.add)):null,
+      bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState((){tab=v;category='全部';query='';search.clear();}),destinations:const [
+        NavigationDestination(icon:Icon(Icons.home_outlined),label:'首頁'),NavigationDestination(icon:Icon(Icons.grid_view),label:'分類'),
+        NavigationDestination(icon:Icon(Icons.star_outline),label:'收藏'),NavigationDestination(icon:Icon(Icons.settings_outlined),label:'設定')]),
+      body:!ready?const Center(child:CircularProgressIndicator()):prefs==null?Center(child:FilledButton(onPressed:load,child:Text(status))):tab==3?ListView(padding:const EdgeInsets.all(16),children:[
+        ListTile(title:const Text('更新商家資料'),subtitle:Text(status),onTap:busy?null:()=>refresh()),
+        ListTile(title:const Text('新增自訂會員'),onTap:()=>edit()),
+        const ListTile(title:Text('資料隱私'),subtitle:Text('收藏與自訂入口僅儲存在本機，不需登入。')),
+        const ListTile(title:Text('版本 0.1.0'),subtitle:Text('iOS 商家 APP 跳轉依已確認的 Universal Link。Android 以 APP 首頁為主。')),
+      ]):SafeArea(child:Column(children:[
+        Padding(padding:const EdgeInsets.fromLTRB(16,8,16,8),child:TextField(controller:search,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:'搜尋商家、簡稱或關鍵字',border:OutlineInputBorder(borderRadius:BorderRadius.circular(24)),suffixIcon:query.isNotEmpty?IconButton(onPressed:(){search.clear();setState(()=>query='');},icon:const Icon(Icons.clear)):null))),
+        SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:cats.map((c)=>Padding(padding:const EdgeInsets.all(4),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c)))).toList())),
+        Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(12,8,12,90),children:[
+          if(tab==0&&query.isEmpty&&category=='全部'&&frequent.isNotEmpty)...[
+            const Padding(padding:EdgeInsets.all(8),child:Text('常用會員',style:TextStyle(fontWeight:FontWeight.bold,fontSize:18))),
+            Wrap(spacing:8,children:frequent.take(6).map((m)=>ActionChip(label:Text(m.name),onPressed:()=>openMerchant(m))).toList())],
+          Padding(padding:const EdgeInsets.all(8),child:Text('商家會員 · '+list.length.toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18))),
+          if(list.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('找不到符合的商家'))),
+          ...list.map(tile)
+        ]))
+      ])));
+  }
+}
