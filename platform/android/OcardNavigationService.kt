@@ -57,6 +57,7 @@ class OcardNavigationService : AccessibilityService() {
     private var searchOpened = false
     private var searchEntered = false
     private var clickAttempted = false
+    private var cardTapAttempts = 0
     private var scrolled = 0
     private var navAttempts = 0
     private var backAttempts = 0
@@ -102,6 +103,7 @@ class OcardNavigationService : AccessibilityService() {
         searchOpened = false
         searchEntered = false
         clickAttempted = false
+        cardTapAttempts = 0
         scrolled = 0
         navAttempts = 0
         backAttempts = 0
@@ -127,6 +129,29 @@ class OcardNavigationService : AccessibilityService() {
         if (!n.isVisibleToUser || n.isPassword || n.packageName?.toString() != PACKAGE) return false
         return labels.any { val v = norm(it); v.isNotEmpty() && (norm(n.text) == v || norm(n.contentDescription) == v) }
     }
+    // Ocard may expose a card as one accessibility node with a brand label
+    // and additional lines. Only match the requested public brand name,
+    // not a fuzzy match or an arbitrary card position.
+    private fun brandMatches(n: AccessibilityNodeInfo, labels: List<String>): Boolean {
+        if (!n.isVisibleToUser || n.isPassword || n.isEditable || n.packageName?.toString() != PACKAGE) return false
+        val clean: (CharSequence?) -> String = { value ->
+            norm(value?.toString()?.replace(Regex("[\\u200B-\\u200D\\uFEFF]"), ""))
+        }
+        val wanted = labels.map { clean(it) }.filter { it.isNotEmpty() }
+        return listOf(n.text, n.contentDescription).any { raw ->
+            if (raw == null) false else {
+                val value = raw.toString()
+                val lines = value.split(Regex("[\\n\\r|]+")).map { clean(it) }
+                val whole = clean(value)
+                wanted.any { name ->
+                    whole == name || lines.any { it == name } ||
+                        (name.length >= 5 && (whole.startsWith(name + "點數") ||
+                            whole.startsWith(name + "會員") || whole.startsWith(name + "一般會員")))
+                }
+            }
+        }
+    }
+
     private fun collect(root: AccessibilityNodeInfo): List<AccessibilityNodeInfo> {
         val result = ArrayList<AccessibilityNodeInfo>()
         val queue = ArrayDeque<AccessibilityNodeInfo>()
@@ -243,6 +268,31 @@ class OcardNavigationService : AccessibilityService() {
         }
         return tap(node, window)
     }
+    // Click only a bounded, visible card containing the identified brand label.
+    // Full-width card nodes are valid; full-screen pagers and list containers are not.
+    private fun clickBrand(node: AccessibilityNodeInfo, window: Rect, headerBottom: Int, semantic: Boolean): Boolean {
+        val label = bounds(node)
+        val safeBottom = window.top + window.height() * 86 / 100
+        if (label.isEmpty || label.centerY() <= headerBottom || label.centerY() >= safeBottom) return false
+        var candidate: AccessibilityNodeInfo? = node
+        var card: Rect? = null
+        for (i in 0..4) {
+            val n = candidate ?: break
+            val b = bounds(n)
+            if (n.packageName?.toString() != PACKAGE || n.isPassword || !n.isVisibleToUser ||
+                b.isEmpty || b.height() > window.height() * 35 / 100 ||
+                !b.contains(label.centerX(), label.centerY())) break
+            if (b.top >= headerBottom && b.bottom <= safeBottom && n.isEnabled) {
+                if (semantic && n.isClickable && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                if (b.width() >= window.width() * 55 / 100 && b.height() >= window.height() / 12) card = b
+            }
+            candidate = n.parent
+        }
+        val target = card ?: label
+        if (!window.contains(target) || target.centerY() <= headerBottom || target.centerY() >= safeBottom) return false
+        return gesture(target.exactCenterX(), target.exactCenterY(), target.exactCenterX(), target.exactCenterY(), 100)
+    }
+
     private fun step() {
         if (gesturePending || SystemClock.uptimeMillis() < nextAction) return
         val root = rootInActiveWindow ?: run { lastStatus = "等待可辨識畫面"; return }
@@ -258,7 +308,7 @@ class OcardNavigationService : AccessibilityService() {
         val cardPage = has("品牌資訊", "品牌信息") && has("品牌動態", "品牌动态") && has("點數", "点数")
         if (cardPage) {
             val titleMatches = nodes.any {
-                labelMatches(it, names) && bounds(it).centerY() < window.top + window.height() / 4
+                brandMatches(it, names) && bounds(it).centerY() < window.top + window.height() / 4
             }
             if (titleMatches) { finish("已開啟指定會員卡"); return }
             if (clickAttempted) { finish("會員卡名稱不符，已停止"); return }
@@ -268,7 +318,6 @@ class OcardNavigationService : AccessibilityService() {
             }
             return
         }
-        if (clickAttempted) { lastStatus = "已點擊品牌，等待確認會員卡頁面"; return }
 
         val tabs = headerTabs(nodes, window)
         val search = nodes.firstOrNull {
@@ -286,7 +335,7 @@ class OcardNavigationService : AccessibilityService() {
         val memberSelected = tabs?.let { selectedTab(it.member, listOf(it.gifts, it.wall)) } ?: false
 
         if (tabs != null) {
-            lastStatus = "已辨識上方分頁"
+            if (!clickAttempted) lastStatus = "已辨識上方分頁"
             // Reconfirm on every screen, never retain a stale member-page flag.
             memberListConfirmed = !wallContent && !wallSelected && !giftsSelected &&
                 (memberSelected || search != null)
@@ -309,20 +358,31 @@ class OcardNavigationService : AccessibilityService() {
             return
         }
         if (memberListConfirmed && (tabs != null || (searchOpened && searchEntered))) {
-            val headerBottom = tabs?.let { bounds(it.member).bottom } ?: window.top + window.height() / 12
-            val matched = nodes.firstOrNull {
-                labelMatches(it, names) && !it.isEditable &&
+            val headerBottom = tabs?.let { maxOf(bounds(it.member).bottom, bounds(it.gifts).bottom, bounds(it.wall).bottom) }
+                ?: window.top + window.height() / 12
+            val matched = nodes.filter {
+                brandMatches(it, names) &&
                     bounds(it).centerY() > headerBottom &&
-                    bounds(it).centerY() < window.top + window.height() * 85 / 100
-            }
+                    bounds(it).centerY() < window.top + window.height() * 85 / 100 &&
+                    bounds(it).height() <= window.height() * 35 / 100
+            }.minByOrNull { val b = bounds(it); b.width().toLong() * b.height() }
             if (matched != null) {
-                lastStatus = "找到指定品牌，等待會員卡頁面"
-                if (tap(matched, window)) {
+                if (cardTapAttempts >= 2) {
+                    finish("已找到指定品牌，但兩次點擊後仍停留在會員列表")
+                    return
+                }
+                cardTapAttempts++
+                lastStatus = if (cardTapAttempts == 1) "找到指定品牌，嘗試點擊會員卡" else "仍在同一會員列表，嘗試卡片中心點擊"
+                if (clickBrand(matched, window, headerBottom, cardTapAttempts == 1)) {
                     clickAttempted = true
-                    pause(1300)
-                } else finish("無法點擊指定會員卡，已停止")
+                    pause(2000)
+                } else finish("找到指定品牌，但無法安全點擊卡片")
                 return
             }
+        }
+        if (clickAttempted) {
+            lastStatus = "已點擊品牌，等待確認會員卡頁面"
+            return
         }
         if (memberListConfirmed && tabs != null && !searchOpened) {
             // Prefer exact search icon; if it is inaccessible, scroll strictly vertically.
@@ -338,7 +398,7 @@ class OcardNavigationService : AccessibilityService() {
                 pause(1000)
                 return
             }
-            finish("未找到指定會員卡，已停止")
+            finish("會員列表已開啟，但無障礙節點未辨識指定品牌，已停止")
             return
         }
         if (memberListConfirmed && searchOpened && !searchEntered) {
