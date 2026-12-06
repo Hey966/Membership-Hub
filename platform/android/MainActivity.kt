@@ -28,9 +28,13 @@ class MainActivity: FlutterActivity() {
                 return@setMethodCallHandler
             }
             if (call.method == "openOcardCard") {
-                val raw = call.arguments as? List<*>
+                val request = call.arguments as? Map<*, *>
+                val raw = request?.get("names") as? List<*>
                 val names = raw?.filterIsInstance<String>() ?: emptyList()
-                if (raw == null || names.size != raw.size || !OcardNavigationService.validNames(names)) {
+                val joinUrl = request?.get("joinUrl") as? String ?: ""
+                val joinOnly = request?.get("joinOnly") == true
+                if (raw == null || names.size != raw.size || !OcardNavigationService.validNames(names) ||
+                    (joinUrl.isNotEmpty() && !OcardNavigationService.validJoinUrl(joinUrl))) {
                     result.success("unsupported"); return@setMethodCallHandler
                 }
                 if (!OcardNavigationService.connected()) {
@@ -42,7 +46,7 @@ class MainActivity: FlutterActivity() {
                 val pkg = OcardNavigationService.PACKAGE
                 try {
                     // Arm the bounded request before launching, and cancel if launch fails.
-                    if (!OcardNavigationService.begin(names)) {
+                    if (!OcardNavigationService.begin(names, joinUrl, joinOnly)) {
                         result.success("permission"); return@setMethodCallHandler
                     }
                     var launched = false

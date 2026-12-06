@@ -1255,7 +1255,7 @@
     ],
     "androidPackage": "com.ocard",
     "iosStore": "https://apps.apple.com/tw/app/id978302973",
-    "source": "https://blog.ocard.co/knowhow/what-is-ocard/",
+    "source": "https://ocard.co/W/amD1Mx?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。",
@@ -1263,7 +1263,8 @@
       "乾杯集團 KANPAI GO! CLUB",
       "乾杯集團",
       "KANPAI GO! CLUB"
-    ]
+    ],
+    "web": "https://ocard.co/W/amD1Mx?m=invite_page"
   },
   {
     "id": "ocard-hutong",
@@ -2401,7 +2402,10 @@
       "beard papa's 日式泡芙工房",
       "beard papa’s 日式泡芙工房"
     ],
-    "note": "會員卡名稱依使用者提供的 Ocard 畫面；尚未逐一實機驗證導航。"
+    "note": "會員卡名稱依使用者提供的 Ocard 畫面；尚未逐一實機驗證導航。",
+    "web": "https://ocard.co/W/myKjQl?m=invite_page&t=ocard_blog",
+    "source": "https://ocard.co/W/myKjQl?m=invite_page&t=ocard_blog",
+    "verifiedAt": "2026-12-06"
   },
   {
     "id": "ocard-iga",

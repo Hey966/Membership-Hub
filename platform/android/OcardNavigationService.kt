@@ -2,6 +2,8 @@ package com.hey966.membership_hub
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.Intent
+import android.net.Uri
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Bundle
@@ -37,10 +39,17 @@ class OcardNavigationService : AccessibilityService() {
         fun validNames(values: List<String>): Boolean =
             values.isNotEmpty() && values.size <= 8 &&
                 values.all { it.isNotBlank() && it.length <= 100 && it.none { c -> c.isISOControl() } }
-        fun begin(values: List<String>): Boolean {
-            if (!validNames(values)) return false
+        fun validJoinUrl(value: String): Boolean = try {
+            val u = Uri.parse(value)
+            u.scheme == "https" && u.host == "ocard.co" && u.userInfo == null &&
+                u.port == -1 && u.fragment == null &&
+                Regex("^/W/[A-Za-z0-9]+$").matches(u.path ?: "") &&
+                u.getQueryParameters("m") == listOf("invite_page")
+        } catch (_: Exception) { false }
+        fun begin(values: List<String>, joinUrl: String, joinOnly: Boolean): Boolean {
+            if (!validNames(values) || (joinUrl.isNotEmpty() && !validJoinUrl(joinUrl))) return false
             val service = instance ?: return false
-            service.startRequest(values.map { it.trim() }.distinct())
+            service.startRequest(values.map { it.trim() }.distinct(), joinUrl, joinOnly)
             return true
         }
         fun cancel() { instance?.stopRequest() }
@@ -61,10 +70,21 @@ class OcardNavigationService : AccessibilityService() {
     private var memberTabPressed = false
     private var memberListConfirmed = false
     private var gesturePending = false
+    private var joinUrl = ""
+    private var joining = false
+    private var wallAttempted = false
+    private var searchBackAttempted = false
+    private var searchEnteredAt = 0L
     private val tick = object : Runnable {
         override fun run() {
             if (names.isEmpty()) return
             if (SystemClock.uptimeMillis() >= deadline) {
+                if (!joining && !clickAttempted && memberListConfirmed && seenOcard &&
+                    rootInActiveWindow?.packageName?.toString() == PACKAGE) {
+                    beginJoinFallback()
+                    if (names.isNotEmpty()) handler.postDelayed(this, 400)
+                    return
+                }
                 finish("逾時停止：$lastStatus")
                 return
             }
@@ -90,9 +110,14 @@ class OcardNavigationService : AccessibilityService() {
         super.onDestroy()
     }
 
-    private fun startRequest(target: List<String>) {
+    private fun startRequest(target: List<String>, url: String, joinOnly: Boolean) {
         stopRequest()
         names = target
+        joinUrl = url
+        joining = joinOnly
+        wallAttempted = false
+        searchBackAttempted = false
+        searchEnteredAt = 0L
         lastStatus = "等待 Ocard 開啟"
         deadline = SystemClock.uptimeMillis() + 18000
         nextAction = SystemClock.uptimeMillis() + 1000
@@ -112,6 +137,8 @@ class OcardNavigationService : AccessibilityService() {
     private fun stopRequest() {
         handler.removeCallbacks(tick)
         names = emptyList()
+        joinUrl = ""
+        joining = false
         deadline = 0L
         gesturePending = false
     }
@@ -119,6 +146,27 @@ class OcardNavigationService : AccessibilityService() {
         lastStatus = message
         stopRequest()
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+    // A missing card is not proof of non-membership (it may be hidden).
+    // Only navigate to a public invitation page, never submit an application.
+    private fun beginJoinFallback() {
+        if (joining || clickAttempted || rootInActiveWindow?.packageName?.toString() != PACKAGE) {
+            finish("無法確認會員卡，已停止")
+            return
+        }
+        joining = true
+        deadline = SystemClock.uptimeMillis() + 10000
+        lastStatus = "未找到會員卡，改查入會入口"
+        if (joinUrl.isNotEmpty() && validJoinUrl(joinUrl)) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(joinUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                finish("未找到會員卡，已請求開啟官方入會頁")
+                return
+            } catch (_: Exception) {
+                lastStatus = "官方入會連結無法開啟，改查品牌牆"
+            }
+        }
+        pause(250)
     }
     private fun norm(s: CharSequence?): String = s?.toString()?.lowercase(Locale.ROOT)
         ?.replace(Regex("[\\s・·．‧.\\-]+"), "") ?: ""
@@ -303,7 +351,7 @@ class OcardNavigationService : AccessibilityService() {
         if (window.isEmpty) { lastStatus = "畫面範圍無效"; return }
         fun has(vararg labels: String) = nodes.any { labelMatches(it, labels.toList()) }
         val cardPage = has("品牌資訊", "品牌信息") && has("品牌動態", "品牌动态") && has("點數", "点数")
-        if (cardPage) {
+        if (cardPage && !joining) {
             val titleMatches = nodes.any {
                 brandMatches(it, names) && bounds(it).centerY() < window.top + window.height() / 4
             }
@@ -330,6 +378,60 @@ class OcardNavigationService : AccessibilityService() {
         val wallSelected = tabs?.let { selectedTab(it.wall, listOf(it.member, it.gifts)) } ?: false
         val giftsSelected = tabs?.let { selectedTab(it.gifts, listOf(it.member, it.wall)) } ?: false
         val memberSelected = tabs?.let { selectedTab(it.member, listOf(it.gifts, it.wall)) } ?: false
+
+        if (joining) {
+            // For brands without a confirmed invitation URL, open the public
+            // brand wall only. Clicking a pending invitation may itself enroll
+            // the user, so do not click any brand or join/accept button here.
+            if (joinUrl.isNotEmpty() && validJoinUrl(joinUrl) && !wallAttempted && !searchBackAttempted && lastStatus == "等待 Ocard 開啟") {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(joinUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    finish("已請求開啟官方入會頁")
+                    return
+                } catch (_: Exception) { lastStatus = "改查品牌牆" }
+            }
+            if (wallSelected || wallContent || (wallAttempted && has("尚未接受邀請", "尚未接受的邀請"))) {
+                finish("已開啟品牌牆，請確認品牌並自行加入或取消隱藏")
+                return
+            }
+            if (tabs != null) {
+                if (wallAttempted) {
+                    lastStatus = "等待品牌牆載入"
+                    return
+                }
+                wallAttempted = true
+                if (tap(tabs.wall, window)) pause(1600)
+                else finish("無法定位品牌牆，請手動前往 Ocard 入會")
+                return
+            }
+            if (searchOpened && !searchBackAttempted) {
+                // Return only from the search screen opened by this request.
+                val searchField = nodes.any { it.isVisibleToUser && it.isEditable && !it.isPassword &&
+                    bounds(it).centerY() < window.top + window.height() / 3 }
+                if (searchField) {
+                    searchBackAttempted = true
+                    performGlobalAction(GLOBAL_ACTION_BACK)
+                    pause(1400)
+                    return
+                }
+            }
+            // A manually requested brand-wall route may start on Explore.
+            if (navAttempts == 0) {
+                val tab = nodes.filter {
+                    labelMatches(it, listOf("會員卡", "会员卡")) &&
+                        bounds(it).centerY() > window.top + window.height() * 3 / 4 &&
+                        bounds(it).centerX() > window.left + window.width() * 3 / 5 &&
+                        bounds(it).centerX() < window.left + window.width() * 4 / 5
+                }.maxByOrNull { bounds(it).centerY() }
+                if (tab != null) {
+                    navAttempts++
+                    if (bottomMemberClick(tab, window)) pause(1500)
+                    else finish("無法開啟會員卡列表")
+                    return
+                }
+            }
+            return
+        }
 
         if (tabs != null) {
             if (!clickAttempted) lastStatus = "已辨識上方分頁"
@@ -395,8 +497,19 @@ class OcardNavigationService : AccessibilityService() {
                 pause(1000)
                 return
             }
-            finish("會員列表已開啟，但無障礙節點未辨識指定品牌，已停止")
+            beginJoinFallback()
             return
+        }
+        if (memberListConfirmed && searchOpened && searchEntered &&
+            searchEnteredAt > 0 && SystemClock.uptimeMillis() - searchEnteredAt >= 4500 &&
+            !clickAttempted) {
+            val searchFieldVisible = nodes.any { it.isVisibleToUser && it.isEditable && !it.isPassword &&
+                bounds(it).centerY() < window.top + window.height() / 3 }
+            val noResults = has("查無資料", "查無結果", "沒有搜尋結果", "找不到符合的會員卡", "沒有符合的結果")
+            if (searchFieldVisible || noResults) {
+                beginJoinFallback()
+                return
+            }
         }
         if (memberListConfirmed && searchOpened && !searchEntered) {
             lastStatus = "等待會員卡搜尋欄"
@@ -411,6 +524,7 @@ class OcardNavigationService : AccessibilityService() {
                 }
                 if (field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
                     searchEntered = true
+                    searchEnteredAt = SystemClock.uptimeMillis()
                     lastStatus = "已輸入品牌，等待搜尋結果"
                     pause()
                 }

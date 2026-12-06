@@ -39,6 +39,17 @@ void main(){
     expect(rows.firstWhere((m)=>m.id=='hilife').searchScore('萊爾富'),1000);
     expect(rows.every((m)=>m.hasApp||m.line.isNotEmpty||m.web.isNotEmpty),true);
   });
+  test('only official Ocard invitation URLs are eligible for fallback',(){
+    final rows=Merchant.decode(File('assets/merchants.json').readAsStringSync());
+    expect(rows.firstWhere((m)=>m.id=='ocard-kanpai').ocardJoinUrl,contains('/W/amD1Mx?m=invite_page'));
+    expect(rows.firstWhere((m)=>m.id=='ocard-beardpapa').ocardJoinUrl,contains('/W/myKjQl?m=invite_page'));
+    expect(rows.firstWhere((m)=>m.id=='ocard').ocardJoinUrl,isEmpty);
+    expect(rows.firstWhere((m)=>m.id=='ocard-relight').ocardJoinUrl,isEmpty);
+    for(final url in ['https://example.org/W/abc?m=invite_page','https://ocard.co/event/coupon/abc','https://ocard.co/W/abc?m=invite_page&m=other','https://ocard.co/W/abc?m=other']){
+      final m=Merchant.fromJson({'id':'local-x','name':'X','category':'生活','provider':'Ocard','androidPackage':'com.ocard','web':url});
+      expect(m.ocardJoinUrl,isEmpty);
+    }
+  });
   test('reject invalid App Store URL',(){
     expect(()=>Merchant.fromJson({'id':'a','name':'test','category':'生活','iosStore':'https://example.org/id123'}),throwsFormatException);
   });

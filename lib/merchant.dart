@@ -42,6 +42,17 @@ class Merchant {
   }
   String get androidStore=>androidPackage.isEmpty?'':'https://play.google.com/store/apps/details?id=$androidPackage&gl=TW';
   bool get supportsOcardNavigation=>provider=='Ocard'&&id!='ocard'&&androidPackage=='com.ocard';
+  // Only a brand-specific official Ocard invitation page is eligible for
+  // automatic fallback. Generic websites, payment and coupon URLs are excluded.
+  String get ocardJoinUrl {
+    if(!supportsOcardNavigation||!validHttps(web))return '';
+    final u=Uri.tryParse(web);
+    if(u==null||u.host!='ocard.co'||u.hasPort||
+        !RegExp(r'^/W/[A-Za-z0-9]+$').hasMatch(u.path)||
+        u.queryParametersAll['m']?.length!=1||u.queryParameters['m']!='invite_page'||
+        u.hasFragment)return '';
+    return web;
+  }
   List<String> get navigationNames=>supportsOcardNavigation
     ? <String>{...ocardCardNames,name}.map((s)=>s.trim()).where((s)=>s.isNotEmpty&&s.length<=100).take(8).toList()
     : const <String>[];

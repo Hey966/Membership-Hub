@@ -36,7 +36,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中',routeFilter='全部',sortMode='常用';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false,permissionSetupOpen=false,gridView=false;
-  String installedVersion='1.1.0';
+  String installedVersion='1.1.1';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -46,7 +46,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.1.0'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.1.1'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -148,7 +148,7 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','1.1.0');
+      await p.setString('catalogBuild','1.1.1');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
@@ -194,7 +194,7 @@ class _HubHomeState extends State<HubHome> {
   Future<bool> navigateOcard(Merchant m) async {
     if(!Platform.isAndroid||!m.supportsOcardNavigation||m.navigationNames.isEmpty)return false;
     try{
-      final result=await channel.invokeMethod<String>('openOcardCard',m.navigationNames);
+      final result=await channel.invokeMethod<String>('openOcardCard',{'names':m.navigationNames,'joinUrl':m.ocardJoinUrl});
       if(result=='started'){await opened(m);return true;}
       if(result=='permission'||result=='gesture_permission'){
         // A revoked/temporarily unavailable permission must not trigger repeated
@@ -206,6 +206,18 @@ class _HubHomeState extends State<HubHome> {
       }
       return false;
     }catch(_){return false;}
+  }
+  Future<void> openOcardJoin(Merchant m) async {
+    if(m.ocardJoinUrl.isNotEmpty&&await openUrl(m.ocardJoinUrl))return;
+    if(Platform.isAndroid&&m.supportsOcardNavigation){
+      try{
+        final result=await channel.invokeMethod<String>('openOcardCard',{'names':m.navigationNames,'joinUrl':'','joinOnly':true});
+        if(result=='started')return;
+      }catch(_){}
+    }
+    if(await appOrStore(m)){
+      if(mounted)msg('請在 Ocard 探索搜尋品牌，或至品牌牆查看邀請');
+    }else if(mounted){msg('無法開啟入會入口');}
   }
   Future<void> openMerchant(Merchant m) async {
     if(m.provider=='Ocard'&&await navigateOcard(m))return;
@@ -263,9 +275,10 @@ class _HubHomeState extends State<HubHome> {
       if(m.verifiedAt.isNotEmpty)Text('資料查證：'+m.verifiedAt),
       const SizedBox(height:12),
       if(m.note.isNotEmpty)Text(m.note),
-      if(m.provider=='Ocard')Text(Platform.isAndroid&&m.supportsOcardNavigation?'自動開啟已加入的會員卡；未加入或名稱不符時停止。':'Ocard 平台入口；iOS 暫不支援跨 APP 自動導航。'),
+      if(m.provider=='Ocard')Text(Platform.isAndroid&&m.supportsOcardNavigation?'先開啟已加入的會員卡；找不到時改查入會入口，是否加入由你確認。':'Ocard 平台入口；iOS 暫不支援跨 APP 自動導航。'),
       if(m.supportsOcardNavigation&&m.ocardCardNames.isNotEmpty)Text('對應會員卡：'+m.ocardCardNames.first),
       if(Platform.isAndroid&&m.supportsOcardNavigation)FilledButton(onPressed:(){Navigator.pop(ctx);openMerchant(m);},child:const Text('直接進入會員卡')),
+      if(m.supportsOcardNavigation)OutlinedButton.icon(onPressed:(){Navigator.pop(ctx);openOcardJoin(m);},icon:const Icon(Icons.person_add_alt_1),label:Text(m.ocardJoinUrl.isNotEmpty?'加入會員／官方入會頁':'查找入會入口')),
       if(m.provider=='Ocard'&&m.id!='ocard')OutlinedButton(onPressed:()=>searchOcard(m.name),child:const Text('複製品牌名稱並開啟 Ocard')),
       if(m.hasApp)OutlinedButton(onPressed:() async {if(await appOrStore(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 或下載入口');}},child:Text(m.provider=='Ocard'?'開啟 Ocard APP / 下載':'開啟商家 APP / 下載')),
       if(m.line.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.line)){await opened(m);}else{msg('無法開啟 LINE');}},child:const Text('LINE 會員／官方帳號')),
