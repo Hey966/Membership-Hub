@@ -26,7 +26,7 @@ class HubDesign {
       outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(minimumSize:const Size(0,46),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),side:BorderSide(color:scheme.outlineVariant))),
       bottomSheetTheme:BottomSheetThemeData(backgroundColor:scheme.surfaceContainerLow,surfaceTintColor:Colors.transparent,showDragHandle:true,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(28)))),
       snackBarTheme:const SnackBarThemeData(behavior:SnackBarBehavior.floating),
-      dividerTheme:DividerThemeData(color:scheme.outlineVariant,height:1),
+      dividerTheme:DividerThemeData(color:scheme.outlineVariant,space:1,thickness:1),
     );
   }
 }
