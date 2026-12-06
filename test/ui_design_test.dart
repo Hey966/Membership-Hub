@@ -1,0 +1,36 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:membership_hub/hub_ui.dart';
+import 'package:membership_hub/maintenance.dart';
+
+void main(){
+  for(final brightness in Brightness.values){
+    testWidgets('design renders at narrow width and large font '+brightness.name,(tester) async {
+      tester.view.physicalSize=const Size(320,640);
+      tester.view.devicePixelRatio=1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(theme:HubDesign.theme(brightness),home:Scaffold(body:MediaQuery(
+        data:const MediaQueryData(size:Size(320,640),textScaler:TextScaler.linear(1.4)),
+        child:const SingleChildScrollView(padding:EdgeInsets.all(12),child:Column(children:[
+          HubHero(title:'你的會員入口',subtitle:'快速搜尋，一鍵開啟會員服務。',icon:Icons.credit_card,footer:Row(children:[
+            Expanded(child:HubStat(value:'193',label:'會員入口')),SizedBox(width:8),Expanded(child:HubStat(value:'12',label:'已收藏')),SizedBox(width:8),Expanded(child:HubStat(value:'88',label:'Ocard'))
+          ])),HubSection('分類',subtitle:'選擇類別'),HubPanel(child:Text('測試'))
+        ]))))));
+      expect(find.text('你的會員入口'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+    });
+    testWidgets('feedback form renders without sending '+brightness.name,(tester) async {
+      await tester.pumpWidget(MaterialApp(theme:HubDesign.theme(brightness),home:const FeedbackPage(version:'1.3.0')));
+      expect(find.text('問題回報'),findsOneWidget);
+      expect(find.text('問題類型'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+    });
+  }
+  testWidgets('history includes current and prior versions',(tester) async {
+    await tester.pumpWidget(MaterialApp(theme:HubDesign.theme(Brightness.light),home:const HistoryPage(version:'1.3.0')));
+    await tester.pumpAndSettle();
+    expect(find.text('v1.3.0 · 目前版本'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+}

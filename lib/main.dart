@@ -9,19 +9,29 @@ import 'package:url_launcher/url_launcher.dart';
 import 'merchant.dart';
 import 'update_service.dart';
 import 'maintenance.dart';
+import 'hub_ui.dart';
 
-void main()=>runApp(const HubApp());
+final hubThemeMode=ValueNotifier<ThemeMode>(ThemeMode.system);
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try{
+    final p=await SharedPreferences.getInstance();
+    final saved=p.getString('themeMode');
+    hubThemeMode.value=ThemeMode.values.firstWhere((v)=>v.name==saved,orElse:()=>ThemeMode.system);
+  }catch(_){}
+  runApp(const HubApp());
+}
 class HubApp extends StatelessWidget {
   const HubApp({super.key});
   @override
-  Widget build(BuildContext context)=>MaterialApp(
+  Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:hubThemeMode,builder:(context,mode,_)=>MaterialApp(
     debugShowCheckedModeBanner:false,title:'Membership Hub',
     locale:const Locale('zh','TW'),
     supportedLocales:const [Locale('zh','TW'),Locale('en')],
     localizationsDelegates:GlobalMaterialLocalizations.delegates,
-    theme:ThemeData(colorSchemeSeed:const Color(0xff176b72),useMaterial3:true),
-    darkTheme:ThemeData(colorSchemeSeed:const Color(0xff176b72),brightness:Brightness.dark,useMaterial3:true),
-    home:const HubHome());
+    theme:HubDesign.theme(Brightness.light),
+    darkTheme:HubDesign.theme(Brightness.dark),themeMode:mode,
+    home:const HubHome()));
 }
 class HubHome extends StatefulWidget {
   const HubHome({super.key});
@@ -37,7 +47,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中',routeFilter='全部',sortMode='常用';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false,permissionSetupOpen=false,gridView=false;
-  String installedVersion='1.2.1';
+  String installedVersion='1.3.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -47,7 +57,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.2.1'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.3.0'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -151,7 +161,7 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','1.2.1');
+      await p.setString('catalogBuild','1.3.0');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
@@ -272,21 +282,24 @@ class _HubHomeState extends State<HubHome> {
     await save();
   }
   Future<void> details(Merchant m) async {
-    await showModalBottomSheet<void>(context:context,builder:(ctx)=>SafeArea(child:SingleChildScrollView(child:Padding(
-      padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(m.name,style:Theme.of(ctx).textTheme.headlineSmall),Text(m.category+' ・ '+m.kinds),
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,builder:(ctx)=>SafeArea(child:SingleChildScrollView(child:Padding(
+      padding:const EdgeInsets.fromLTRB(20,0,20,24),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      HubHero(title:m.name,subtitle:m.category+' · '+m.routeLabel,icon:categoryIcon(m.category)),
+      const SizedBox(height:12),Text(m.kinds),
       if(m.verifiedAt.isNotEmpty)Text('資料查證：'+m.verifiedAt),
       const SizedBox(height:12),
       if(m.note.isNotEmpty)Text(m.note),
       if(m.provider=='Ocard')Text(Platform.isAndroid&&m.supportsOcardNavigation?'先開啟已加入的會員卡；找不到時改查入會入口，是否加入由你確認。':'Ocard 平台入口；iOS 暫不支援跨 APP 自動導航。'),
       if(m.supportsOcardNavigation&&m.ocardCardNames.isNotEmpty)Text('對應會員卡：'+m.ocardCardNames.first),
-      if(Platform.isAndroid&&m.supportsOcardNavigation)FilledButton(onPressed:(){Navigator.pop(ctx);openMerchant(m);},child:const Text('直接進入會員卡')),
+      const HubSection('會員入口'),
+      FilledButton.icon(onPressed:(){Navigator.pop(ctx);openMerchant(m);},icon:const Icon(Icons.open_in_new),label:Text(Platform.isAndroid&&m.supportsOcardNavigation?'直接進入會員卡':'開啟會員入口')),
       if(m.supportsOcardNavigation)OutlinedButton.icon(onPressed:(){Navigator.pop(ctx);openOcardJoin(m);},icon:const Icon(Icons.person_add_alt_1),label:Text(m.ocardJoinUrl.isNotEmpty?'加入會員／官方入會頁':'查找入會入口')),
       if(m.provider=='Ocard'&&m.id!='ocard')OutlinedButton(onPressed:()=>searchOcard(m.name),child:const Text('複製品牌名稱並開啟 Ocard')),
       if(m.hasApp)OutlinedButton(onPressed:() async {if(await appOrStore(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 或下載入口');}},child:Text(m.provider=='Ocard'?'開啟 Ocard APP / 下載':'開啟商家 APP / 下載')),
       if(m.line.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.line)){await opened(m);}else{msg('無法開啟 LINE');}},child:const Text('LINE 會員／官方帳號')),
       if(m.web.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.web)){await opened(m);}else{msg('無法開啟網頁');}},child:Text(m.provider=='Ocard'&&m.id!='ocard'?'官方品牌入會頁':'官方網頁')),
       if((Platform.isAndroid&&m.androidStore.isNotEmpty)||(Platform.isIOS&&m.iosStore.isNotEmpty))OutlinedButton(onPressed:()=>openStore(m),child:Text(Platform.isAndroid?'Google Play 下載頁':'App Store 下載頁')),
+      if(m.source.isNotEmpty||m.lineSource.isNotEmpty)const HubSection('資料來源'),
       if(m.source.isNotEmpty)TextButton(onPressed:()=>openUrl(m.source),child:const Text('查證來源')),
       if(m.lineSource.isNotEmpty)TextButton(onPressed:()=>openUrl(m.lineSource),child:const Text('LINE 查證來源')),
       if(m.id.startsWith('local-'))TextButton(onPressed:() {Navigator.pop(ctx);edit(m);},child:const Text('編輯自訂商家')),
@@ -316,36 +329,91 @@ class _HubHomeState extends State<HubHome> {
     },child:const Text('儲存'))]));
     if(result!=null&&mounted){setState((){custom.removeWhere((m)=>m.id==result.id);custom.add(result);});await save();}
   }
+
   IconData categoryIcon(String c)=>switch(c){
     '超商'=>Icons.storefront_outlined,'餐飲'=>Icons.restaurant_outlined,'飲料'=>Icons.local_cafe_outlined,
     '百貨'=>Icons.apartment_outlined,'購物'=>Icons.shopping_bag_outlined,'美妝'=>Icons.spa_outlined,
     '服飾'=>Icons.checkroom_outlined,'會員平台'||'Ocard'||'我的 Ocard'=>Icons.credit_card,
     _=>Icons.store_outlined};
-  Color routeColor(Merchant m)=>m.provider=='Ocard'?const Color(0xffb68b18):
-    m.hasApp?Theme.of(context).colorScheme.primary:m.line.isNotEmpty?const Color(0xff198754):Theme.of(context).colorScheme.tertiary;
-  Widget merchantIcon(Merchant m,{double size=44})=>Container(width:size,height:size,alignment:Alignment.center,
-    decoration:BoxDecoration(color:routeColor(m).withValues(alpha:.13),borderRadius:BorderRadius.circular(13)),
+  Color routeColor(Merchant m){
+    final dark=Theme.of(context).brightness==Brightness.dark;
+    return m.provider=='Ocard'?(dark?const Color(0xffffd77a):const Color(0xff856000)):
+      m.hasApp?Theme.of(context).colorScheme.primary:m.line.isNotEmpty?(dark?const Color(0xff81dba0):const Color(0xff17673c)):Theme.of(context).colorScheme.tertiary;
+  }
+  Widget merchantIcon(Merchant m,{double size=48})=>Container(width:size,height:size,alignment:Alignment.center,
+    decoration:BoxDecoration(color:routeColor(m).withValues(alpha:.14),borderRadius:BorderRadius.circular(15)),
     child:Icon(categoryIcon(m.provider=='Ocard'?'Ocard':m.category),color:routeColor(m),size:size*.51));
-  Widget tile(Merchant m)=>Card(margin:const EdgeInsets.symmetric(vertical:4),clipBehavior:Clip.antiAlias,child:ListTile(
-    leading:merchantIcon(m),
-    title:Text(m.name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w600)),subtitle:Text(m.category+' · '+m.routeLabel,maxLines:2,overflow:TextOverflow.ellipsis),
-    onTap:()=>openMerchant(m),onLongPress:()=>details(m),
-    trailing:Row(mainAxisSize:MainAxisSize.min,children:[
-      IconButton(tooltip:'收藏',icon:Icon(favorites.contains(m.id)?Icons.star:Icons.star_border),onPressed:()=>toggle(m)),
-      IconButton(tooltip:'其他入口',icon:const Icon(Icons.more_vert),onPressed:()=>details(m))])));
-  Widget gridTile(Merchant m)=>Card(margin:EdgeInsets.zero,clipBehavior:Clip.antiAlias,child:InkWell(
-    onTap:()=>openMerchant(m),onLongPress:()=>details(m),child:Padding(padding:const EdgeInsets.all(10),child:Column(
+  Widget routeTag(Merchant m)=>Text(m.routeLabel,maxLines:1,overflow:TextOverflow.ellipsis,
+    style:TextStyle(color:routeColor(m),fontSize:12,fontWeight:FontWeight.w600));
+  Widget favoriteButton(Merchant m)=>IconButton(tooltip:favorites.contains(m.id)?'取消收藏':'收藏',
+    icon:Icon(favorites.contains(m.id)?Icons.star_rounded:Icons.star_border_rounded,color:favorites.contains(m.id)?Theme.of(context).colorScheme.primary:null),
+    onPressed:()=>toggle(m));
+  Widget tile(Merchant m)=>Card(margin:const EdgeInsets.only(bottom:8),clipBehavior:Clip.antiAlias,child:ListTile(
+    contentPadding:const EdgeInsets.only(left:12,right:4,top:4,bottom:4),
+    leading:merchantIcon(m),title:Text(m.name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w700)),
+    subtitle:routeTag(m),onTap:()=>openMerchant(m),onLongPress:()=>details(m),
+    trailing:Row(mainAxisSize:MainAxisSize.min,children:[favoriteButton(m),IconButton(tooltip:'其他入口',icon:const Icon(Icons.more_vert),onPressed:()=>details(m))])));
+  Widget gridTile(Merchant m)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(
+    onTap:()=>openMerchant(m),onLongPress:()=>details(m),child:Padding(padding:const EdgeInsets.fromLTRB(12,8,6,8),child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[merchantIcon(m,size:36),const Spacer(),IconButton(visualDensity:VisualDensity.compact,tooltip:'收藏',onPressed:()=>toggle(m),icon:Icon(favorites.contains(m.id)?Icons.star:Icons.star_border,size:21))]),
-        const SizedBox(height:5),Expanded(child:Text(m.name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14))),
-        Row(children:[Expanded(child:Text(m.routeLabel,maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.bodySmall)),IconButton(visualDensity:VisualDensity.compact,tooltip:'其他入口',onPressed:()=>details(m),icon:const Icon(Icons.more_horiz,size:19))])
+        Row(children:[merchantIcon(m,size:40),const Spacer(),favoriteButton(m)]),
+        const SizedBox(height:6),Expanded(child:Text(m.name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w700))),
+        Row(children:[Expanded(child:routeTag(m)),IconButton(tooltip:'其他入口',onPressed:()=>details(m),icon:const Icon(Icons.more_horiz,size:20))])
       ]))));
-  Widget sectionTitle(String title,String subtitle)=>Padding(padding:const EdgeInsets.fromLTRB(4,15,4,8),
-    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold)),Text(subtitle,style:Theme.of(context).textTheme.bodySmall)]));
-  Widget categoryPanel(List<String> cats)=>Wrap(spacing:8,runSpacing:8,children:cats.where((c)=>c!='全部').map((c){
-    final number=all.where((m)=>c=='Ocard'?m.provider=='Ocard':m.category==c).length;
-    return ActionChip(avatar:Icon(categoryIcon(c),size:17),label:Text('$c · $number'),onPressed:()=>setState((){category=c;tab=0;}));
-  }).toList());
+  void changeTab(int value){FocusScope.of(context).unfocus();setState((){tab=value;category='全部';routeFilter='全部';query='';search.clear();});}
+  Widget categoryPanel(List<String> cats)=>LayoutBuilder(builder:(context,box){
+    final width=(box.maxWidth-8)/2;
+    return Wrap(spacing:8,runSpacing:8,children:cats.where((c)=>c!='全部').map((c){
+      final number=all.where((m)=>c=='Ocard'?m.provider=='Ocard':m.category==c).length;
+      return SizedBox(width:width,child:Card(clipBehavior:Clip.antiAlias,child:InkWell(
+        onTap:()=>setState((){category=c;routeFilter='全部';tab=0;}),
+        child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[
+          Icon(categoryIcon(c),color:Theme.of(context).colorScheme.primary),const SizedBox(width:9),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c,style:const TextStyle(fontWeight:FontWeight.w700)),Text('$number 筆',style:Theme.of(context).textTheme.bodySmall)]))
+        ])))));
+    }).toList());
+  });
+  Widget settingsRow(IconData icon,String title,String subtitle,{VoidCallback? onTap})=>ListTile(
+    leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w600)),
+    subtitle:Text(subtitle),trailing:onTap==null?null:const Icon(Icons.chevron_right),onTap:onTap);
+  void showFeedback()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FeedbackPage(version:installedVersion)));
+  void showHistory()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>HistoryPage(version:installedVersion)));
+  Widget settingsPage()=>ListView(padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
+    HubHero(title:'Membership Hub',subtitle:'v$installedVersion · 會員入口管理',icon:Icons.credit_card),
+    const HubSection('外觀與顯示'),
+    HubPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('主題模式',style:TextStyle(fontWeight:FontWeight.w700)),const SizedBox(height:8),
+      ValueListenableBuilder<ThemeMode>(valueListenable:hubThemeMode,builder:(context,mode,_)=>Wrap(spacing:8,runSpacing:4,children:[
+        for(final entry in {ThemeMode.system:'跟隨系統',ThemeMode.light:'淺色',ThemeMode.dark:'深色'}.entries)
+          ChoiceChip(label:Text(entry.value),selected:mode==entry.key,onSelected:(_){hubThemeMode.value=entry.key;prefs?.setString('themeMode',entry.key.name);})
+      ]))
+    ])),
+    const HubSection('會員管理'),
+    HubPanel(padding:EdgeInsets.zero,child:Column(children:[
+      settingsRow(Icons.sync,'更新商家資料',status,onTap:busy?null:()=>refresh()),
+      const Divider(),settingsRow(Icons.add_card,'新增自訂會員','建立自己的會員入口',onTap:()=>edit()),
+      const Divider(),settingsRow(Icons.playlist_add,'批次加入我的 Ocard 會員','依品牌名稱加入本機清單',onTap:importOcard)
+    ])),
+    const HubSection('權限與診斷'),
+    HubPanel(padding:EdgeInsets.zero,child:Column(children:[
+      if(Platform.isAndroid)...[
+        settingsRow(Icons.security,'權限管理','Ocard 自動跳轉與 APP 更新安裝',onTap:()=>showPermissionSetup()),
+        const Divider(),settingsRow(Icons.fact_check_outlined,'Ocard 跳轉診斷','查看最近一次操作停止原因（本機）',onTap:() async {
+          try{final info=await channel.invokeMethod<String>('ocardNavigationDiagnostic')??'尚無結果';if(!mounted)return;
+          await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Ocard 跳轉診斷'),content:Text(info),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('關閉'))]));}catch(_){msg('無法取得診斷資訊');}
+        }),const Divider(),
+      ],
+      settingsRow(Icons.privacy_tip_outlined,'資料隱私','收藏與自訂入口僅儲存在本機，不需登入。'),
+      const Divider(),settingsRow(Icons.link,'跳轉限制','Android 優先開啟 APP，未安裝才使用 Google Play；Ocard 自動導航需授權。iOS 優先已確認的 Universal Link，否則前往 App Store。')
+    ])),
+    const HubSection('更新與支援'),
+    HubPanel(padding:EdgeInsets.zero,child:Column(children:[
+      settingsRow(Icons.system_update,'檢查 APP 更新',checkingUpdate?'檢查中':'目前 v$installedVersion',onTap:checkingUpdate?null:()=>checkUpdate()),
+      const Divider(),settingsRow(Icons.history,'版本更新紀錄','查看各版本修正內容與方法',onTap:showHistory),
+      const Divider(),settingsRow(Icons.feedback_outlined,'問題回報','免登入傳送至私人回報庫',onTap:showFeedback),
+      const Divider(),settingsRow(Icons.fact_check_outlined,'會員入口查核','公開來源查核；會員卡仍以實機結果為準',onTap:()=>openUrl('https://github.com/Hey966/Membership-Hub/blob/main/docs/route-audit-2026-12-06.md'))
+    ]))
+  ]);
   @override Widget build(BuildContext context){
     final cats=['全部','Ocard',...all.map((m)=>m.category).toSet().where((c)=>c!='全部'&&c!='Ocard')];
     final list=all.where((m)=>m.matches(query)&&m.matchesRoute(routeFilter)&&(category=='全部'||m.category==category||(category=='Ocard'&&m.provider=='Ocard'))&&(tab!=2||favorites.contains(m.id))).toList()
@@ -358,74 +426,72 @@ class _HubHomeState extends State<HubHome> {
         return a.name.compareTo(b.name);
       });
     final frequent=all.where((m)=>favorites.contains(m.id)||(counts[m.id]??0)>0).toList()..sort((a,b)=>(counts[b.id]??0).compareTo(counts[a.id]??0));
-    return Scaffold(appBar:AppBar(title:Text(tab==1?'會員分類':tab==2?'我的收藏':tab==3?'設定':'Membership Hub',style:const TextStyle(fontWeight:FontWeight.w700)),actions:[
-      IconButton(tooltip:'問題回報',onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FeedbackPage(version:installedVersion))),icon:const Icon(Icons.feedback_outlined)),
-      IconButton(tooltip:'版本更新紀錄',onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>HistoryPage(version:installedVersion))),icon:const Icon(Icons.history)),
-      IconButton(tooltip:'更新商家資料',onPressed:busy?null:()=>refresh(),icon:busy?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.sync))]),
-      floatingActionButton:ready&&tab!=3?FloatingActionButton.small(onPressed:()=>edit(),tooltip:'新增自訂商家',child:const Icon(Icons.add)):null,
-      bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState((){tab=v;category='全部';routeFilter='全部';query='';search.clear();}),destinations:const [
-        NavigationDestination(icon:Icon(Icons.home_outlined),label:'首頁'),NavigationDestination(icon:Icon(Icons.grid_view),label:'分類'),
-        NavigationDestination(icon:Icon(Icons.star_outline),label:'收藏'),NavigationDestination(icon:Icon(Icons.settings_outlined),label:'設定')]),
-      body:!ready?const Center(child:CircularProgressIndicator()):prefs==null?Center(child:FilledButton(onPressed:load,child:Text(status))):tab==3?ListView(padding:const EdgeInsets.all(16),children:[
-        ListTile(title:const Text('更新商家資料'),subtitle:Text(status),onTap:busy?null:()=>refresh()),
-        ListTile(title:const Text('新增自訂會員'),onTap:()=>edit()),
-        ListTile(title:const Text('批次加入我的 Ocard 會員'),onTap:importOcard),
-        if(Platform.isAndroid)ListTile(title:const Text('Ocard 跳轉診斷'),subtitle:const Text('查看最近一次操作停止原因（本機）'),onTap:() async {
-          try{final info=await channel.invokeMethod<String>('ocardNavigationDiagnostic')??'尚無結果';if(!mounted)return;
-          await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Ocard 跳轉診斷'),content:Text(info),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('關閉'))]));}catch(_){msg('無法取得診斷資訊');}
-        }),
-        if(Platform.isAndroid)ListTile(leading:const Icon(Icons.security),title:const Text('權限管理'),subtitle:const Text('Ocard 自動跳轉與 APP 更新安裝'),onTap:()=>showPermissionSetup()),
-        const ListTile(title:Text('資料隱私'),subtitle:Text('收藏與自訂入口僅儲存在本機，不需登入。')),
-        ListTile(leading:const Icon(Icons.system_update),title:Text('檢查 APP 更新 · v$installedVersion'),subtitle:Text(checkingUpdate?'檢查中':'Android / iOS 同步版本'),onTap:checkingUpdate?null:()=>checkUpdate()),
-        ListTile(leading:const Icon(Icons.fact_check_outlined),title:const Text('會員入口查核'),subtitle:const Text('公開來源查核；會員卡仍以實機結果為準'),onTap:()=>openUrl('https://github.com/Hey966/Membership-Hub/blob/main/docs/route-audit-2026-12-06.md')),
-        const ListTile(title:Text('跳轉限制'),subtitle:Text('Android 優先開啟 APP，未安裝才使用 Google Play；Ocard 自動導航需授權。iOS 優先已確認的 Universal Link，否則前往 App Store。')),
-      ]):SafeArea(child:Column(children:[
-        Padding(padding:const EdgeInsets.fromLTRB(16,8,16,8),child:TextField(
+    final overview=query.isEmpty&&category=='全部'&&routeFilter=='全部';
+    final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
+    final useGrid=gridView&&MediaQuery.sizeOf(context).width>=340&&textScale<=1.5;
+    return Scaffold(appBar:AppBar(title:Text(tab==1?'會員分類':tab==2?'我的收藏':tab==3?'設定':'Membership Hub',maxLines:1,overflow:TextOverflow.ellipsis),actions:[
+      IconButton(tooltip:'問題回報',onPressed:showFeedback,icon:const Icon(Icons.feedback_outlined)),
+      IconButton(tooltip:'版本更新紀錄',onPressed:showHistory,icon:const Icon(Icons.history)),
+      PopupMenuButton<String>(tooltip:'更多操作',onSelected:(v){if(v=='refresh')refresh();if(v=='add')edit();if(v=='import')importOcard();},itemBuilder:(_)=>[
+        PopupMenuItem(value:'refresh',enabled:ready&&!busy,child:const Text('更新商家資料')),
+        PopupMenuItem(value:'add',enabled:ready,child:const Text('新增自訂商家')),
+        PopupMenuItem(value:'import',enabled:ready,child:const Text('批次加入 Ocard 會員'))
+      ])]),
+      bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:changeTab,destinations:const [
+        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'首頁'),
+        NavigationDestination(icon:Icon(Icons.grid_view_outlined),selectedIcon:Icon(Icons.grid_view_rounded),label:'分類'),
+        NavigationDestination(icon:Icon(Icons.star_outline),selectedIcon:Icon(Icons.star_rounded),label:'收藏'),
+        NavigationDestination(icon:Icon(Icons.settings_outlined),selectedIcon:Icon(Icons.settings_rounded),label:'設定')]),
+      body:!ready?const Center(child:CircularProgressIndicator()):prefs==null?Center(child:FilledButton(onPressed:load,child:Text(status))):tab==3?SafeArea(child:settingsPage()):
+      SafeArea(child:Column(children:[
+        Padding(padding:const EdgeInsets.fromLTRB(16,4,16,8),child:TextField(
           controller:search,textInputAction:TextInputAction.search,onChanged:(v)=>setState(()=>query=v),
-          decoration:InputDecoration(filled:true,fillColor:Theme.of(context).colorScheme.surfaceContainerHighest,
-            prefixIcon:const Icon(Icons.search),hintText:'搜尋商家、會員名稱或簡稱',
-            border:OutlineInputBorder(borderRadius:BorderRadius.circular(18),borderSide:BorderSide.none),
-            suffixIcon:query.isNotEmpty?IconButton(onPressed:(){search.clear();setState(()=>query='');},icon:const Icon(Icons.clear)):null))),
-        if(tab==0&&query.isEmpty&&category=='全部'&&routeFilter=='全部')
-          Padding(padding:const EdgeInsets.fromLTRB(16,0,16,6),child:Row(children:[
-            Expanded(child:Text('${all.length} 個會員入口 · ${favorites.length} 個收藏',style:Theme.of(context).textTheme.bodySmall)),
-            if(busy)const SizedBox(height:14,width:14,child:CircularProgressIndicator(strokeWidth:2))
-          ])),
-        SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:cats.map((c)=>Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c)))).toList())),
-        SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:['全部','APP','Ocard','LINE','網頁'].map((f)=>Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:FilterChip(label:Text(f=='全部'?'所有入口':f),selected:routeFilter==f,onSelected:(_)=>setState(()=>routeFilter=f)))).toList())),
-        Expanded(child:RefreshIndicator(onRefresh:()=>refresh(),child:CustomScrollView(physics:const AlwaysScrollableScrollPhysics(),slivers:[
-          if(tab==1&&query.isEmpty&&category=='全部'&&routeFilter=='全部')
-            SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              sectionTitle('依類別瀏覽','選擇類別，快速縮小會員範圍'),categoryPanel(cats)
-            ]))),
-          if(tab==0&&query.isEmpty&&category=='全部'&&routeFilter=='全部'&&frequent.isNotEmpty)
-            SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              sectionTitle('常用會員','收藏與常用入口，點一下開啟'),
-              SizedBox(height:112,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:frequent.take(8).length,
-                separatorBuilder:(_,__)=>const SizedBox(width:9),itemBuilder:(ctx,i){
-                  final m=frequent[i];return SizedBox(width:108,child:Card(margin:EdgeInsets.zero,clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>openMerchant(m),onLongPress:()=>details(m),child:Padding(padding:const EdgeInsets.all(9),child:Column(children:[
-                    merchantIcon(m,size:40),const SizedBox(height:6),Expanded(child:Text(m.name,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12)))
-                  ])))));}))
-            ]))),
-          SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,10,8,4),child:Row(children:[
-            Expanded(child:Text('${tab==2?'收藏':query.isNotEmpty?'搜尋結果':'所有會員'} · ${list.length}',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold))),
+          decoration:InputDecoration(prefixIcon:const Icon(Icons.search_rounded),hintText:'搜尋商家或會員名稱',
+            suffixIcon:query.isNotEmpty?IconButton(tooltip:'清除搜尋',onPressed:(){search.clear();setState(()=>query='');},icon:const Icon(Icons.clear)):null))),
+        if(busy)const LinearProgressIndicator(minHeight:2),
+        Expanded(child:RefreshIndicator(onRefresh:()=>refresh(),child:CustomScrollView(
+          keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,physics:const AlwaysScrollableScrollPhysics(),slivers:[
+          if(tab==0&&overview)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,4,16,8),child:HubHero(
+            title:'你的會員入口',subtitle:'快速搜尋，一鍵開啟會員服務。',icon:Icons.credit_card,
+            footer:Row(children:[
+              Expanded(child:HubStat(value:all.length.toString(),label:'會員入口')),const SizedBox(width:8),
+              Expanded(child:HubStat(value:favorites.length.toString(),label:'已收藏')),const SizedBox(width:8),
+              Expanded(child:HubStat(value:all.where((m)=>m.provider=='Ocard').length.toString(),label:'Ocard'))
+            ])))),
+          if(tab==0&&overview&&frequent.isNotEmpty)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const HubSection('常用會員',subtitle:'最近常用及已收藏的入口'),
+            SizedBox(height:120*textScale.clamp(1.0,1.5).toDouble(),child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:frequent.take(8).length,
+              separatorBuilder:(_,__)=>const SizedBox(width:8),itemBuilder:(ctx,i){
+                final merchant=frequent[i];return SizedBox(width:112,child:Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>openMerchant(merchant),onLongPress:()=>details(merchant),child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
+                  merchantIcon(merchant,size:42),const SizedBox(height:8),Expanded(child:Text(merchant.name,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600)))
+                ])))));}))
+          ]))),
+          if(tab==1&&overview)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const HubSection('依類別瀏覽',subtitle:'選擇類別，快速找出會員入口'),categoryPanel(cats)
+          ]))),
+          SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,12,16,4),child:Text('類別',style:Theme.of(context).textTheme.labelLarge))),
+          SliverToBoxAdapter(child:SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:cats.map((c)=>Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c)))).toList()))),
+          SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,7,16,0),child:Text('入口類型',style:Theme.of(context).textTheme.labelLarge))),
+          SliverToBoxAdapter(child:SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:['全部','APP','Ocard','LINE','網頁'].map((f)=>Padding(padding:const EdgeInsets.only(right:7),child:FilterChip(label:Text(f=='全部'?'所有入口':f),selected:routeFilter==f,onSelected:(_)=>setState(()=>routeFilter=f)))).toList()))),
+          SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,12,8,4),child:Row(children:[
+            Expanded(child:Text((tab==2?'收藏':query.isNotEmpty?'搜尋結果':'所有會員')+' · '+list.length.toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),
             PopupMenuButton<String>(tooltip:'排序方式',initialValue:sortMode,icon:const Icon(Icons.sort),onSelected:(v){setState(()=>sortMode=v);prefs?.setString('sortMode',v);},itemBuilder:(_)=>const [
               PopupMenuItem(value:'常用',child:Text('常用優先')),PopupMenuItem(value:'名稱',child:Text('名稱排序'))]),
             IconButton(tooltip:gridView?'切換列表':'切換網格',onPressed:(){setState(()=>gridView=!gridView);prefs?.setBool('gridView',gridView);},icon:Icon(gridView?Icons.view_list_outlined:Icons.grid_view_outlined))
           ]))),
           if(category=='Ocard'||routeFilter=='Ocard')
             SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:4),child:OutlinedButton.icon(onPressed:importOcard,icon:const Icon(Icons.playlist_add),label:const Text('批次加入我的 Ocard 會員')))),
-          if(list.isEmpty)
-            SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(28),child:Column(children:[
-              Icon(tab==2?Icons.star_border:Icons.search_off,size:44,color:Theme.of(context).colorScheme.outline),
-              const SizedBox(height:12),Text(tab==2?'尚無符合的收藏':'找不到符合的商家'),const SizedBox(height:6),const Text('試試其他關鍵字或清除篩選'),
-              TextButton(onPressed:(){search.clear();setState((){query='';category='全部';routeFilter='全部';});},child:const Text('清除搜尋及篩選')),
-              if(query.trim().isNotEmpty&&tab!=2)OutlinedButton(onPressed:()=>searchOcard(query),child:const Text('複製名稱並開啟 Ocard'))
-            ]))),
-          if(gridView)SliverPadding(padding:const EdgeInsets.fromLTRB(14,4,14,88),sliver:SliverGrid(
-            gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:225,mainAxisExtent:147,crossAxisSpacing:8,mainAxisSpacing:8),
+          if(list.isEmpty)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(16),child:HubPanel(child:Column(children:[
+            Icon(tab==2?Icons.star_border:Icons.search_off,size:40,color:Theme.of(context).colorScheme.primary),
+            const SizedBox(height:10),Text(tab==2?'尚無符合的收藏':'找不到符合的商家',style:Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height:6),const Text('試試其他關鍵字或清除篩選'),
+            TextButton(onPressed:(){search.clear();setState((){query='';category='全部';routeFilter='全部';});},child:const Text('清除搜尋及篩選')),
+            if(query.trim().isNotEmpty&&tab!=2)OutlinedButton(onPressed:()=>searchOcard(query),child:const Text('複製名稱並開啟 Ocard'))
+          ])))),
+          if(useGrid)SliverPadding(padding:const EdgeInsets.fromLTRB(16,4,16,20),sliver:SliverGrid(
+            gridDelegate:SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:240,mainAxisExtent:164.0+((textScale-1).clamp(0.0,.5).toDouble()*44),crossAxisSpacing:8,mainAxisSpacing:8),
             delegate:SliverChildBuilderDelegate((ctx,i)=>gridTile(list[i]),childCount:list.length)))
-          else SliverPadding(padding:const EdgeInsets.fromLTRB(12,0,12,88),sliver:SliverList(
+          else SliverPadding(padding:const EdgeInsets.fromLTRB(16,0,16,20),sliver:SliverList(
             delegate:SliverChildBuilderDelegate((ctx,i)=>tile(list[i]),childCount:list.length)))
         ])))
       ])));
@@ -472,16 +538,17 @@ class _PermissionSetupState extends State<_PermissionSetup> with WidgetsBindingO
     padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(granted?Icons.check_circle:Icons.info_outline,color:granted?Colors.green:null),const SizedBox(width:8),Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium))]),
       const SizedBox(height:8),Text(description),const SizedBox(height:8),
-      Text(loading?'確認中…':granted?'已授權':'尚未授權'),
+      Text(loading?'確認中…':granted?'已授權':'尚未授權',style:TextStyle(color:granted?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.onSurfaceVariant,fontWeight:FontWeight.w600)),
       if(!loading&&!granted)Align(alignment:Alignment.centerRight,child:OutlinedButton(onPressed:()=>openSetting(navigation),child:const Text('前往設定')))
     ])));
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('權限設定'),actions:[IconButton(tooltip:'重新檢查權限',onPressed:refreshPermissions,icon:const Icon(Icons.refresh))]),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
-      Text('開始使用 Membership Hub',style:Theme.of(context).textTheme.headlineSmall),
+      const HubHero(title:'權限設定',subtitle:'選擇你需要的功能，隨時可以調整。',icon:Icons.security),
       const SizedBox(height:8),const Text('以下權限均為選用。正常覆蓋更新通常會保留權限，不必每次重新開啟。若系統撤銷，可在此重新授權。'),
       const SizedBox(height:12),
       permissionTile(title:'Ocard 自動跳轉',description:'需要無障礙服務及手勢能力。僅在你選擇 Ocard 商家後操作 Ocard，會員卡搜尋最多 18 秒，入會備援最多另 10 秒。不蒐集、儲存或傳輸帳密、點數、條碼及畫面。無障礙屬高權限，可隨時關閉。',granted:nav,navigation:true),
+      const SizedBox(height:10),
       permissionTile(title:'APP 自動更新安裝',description:'允許 Membership Hub 安裝經驗證的新版 APK。每次安裝仍由 Android 顯示確認，不會自行安裝。',granted:install,navigation:false),
       const SizedBox(height:12),
       FilledButton(onPressed:loading?null:()=>Navigator.pop(context),child:Text(nav&&install?'完成':'先開始使用')),
