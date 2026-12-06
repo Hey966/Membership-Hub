@@ -37,26 +37,34 @@ jobs:
       - name: Sign APK with persistent private key (if configured)
         id: sign
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
         run: |
           set -euo pipefail
           mkdir -p dist
           APK="$RUNNER_TEMP/membership_hub/build/app/outputs/flutter-apk/app-release.apk"
-          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+          if [[ -z "$SIGNING_BUNDLE" ]]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
             cp "$APK" dist/Membership-Hub-test.apk
             echo "::warning::Private signing key missing; test APK only. No Release will be published."
             exit 0
           fi
           umask 077
-          KEY="$RUNNER_TEMP/membership-release.jks"
+          KEY="$RUNNER_TEMP/membership-release.p12"
           trap 'rm -f "$KEY"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEY"
+          export KEY
+          python3 - <<'PY'
+          import base64,json,os,pathlib
+          data=json.loads(os.environ['SIGNING_BUNDLE'])
+          pathlib.Path(os.environ['KEY']).write_bytes(base64.b64decode(data['keystore'],validate=True))
+          PY
+          KEYSTORE_PASSWORD="$(python3 -c 'import json,os; print(json.loads(os.environ["SIGNING_BUNDLE"])["password"])')"
+          KEY_ALIAS="$(python3 -c 'import json,os; print(json.loads(os.environ["SIGNING_BUNDLE"])["alias"])')"
+          export KEYSTORE_PASSWORD
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          unset SIGNING_BUNDLE
+
           SIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
-          "$SIGNER" sign --ks "$KEY" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out dist/Membership-Hub.apk "$APK"
+          "$SIGNER" sign --ks "$KEY" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out dist/Membership-Hub.apk "$APK"
           "$SIGNER" verify --verbose dist/Membership-Hub.apk
           echo "signed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
