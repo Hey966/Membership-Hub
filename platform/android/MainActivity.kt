@@ -14,6 +14,9 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "membership_hub/launcher").setMethodCallHandler { call, result ->
+            if (call.method == "ocardNavigationDiagnostic") {
+                result.success(OcardNavigationService.diagnostic()); return@setMethodCallHandler
+            }
             if (call.method == "ocardNavigationReady") {
                 result.success(OcardNavigationService.connected()); return@setMethodCallHandler
             }
@@ -31,6 +34,9 @@ class MainActivity: FlutterActivity() {
                 }
                 if (!OcardNavigationService.connected()) {
                     result.success("permission"); return@setMethodCallHandler
+                }
+                if (!OcardNavigationService.gesturesReady()) {
+                    result.success("gesture_permission"); return@setMethodCallHandler
                 }
                 val pkg = OcardNavigationService.PACKAGE
                 try {

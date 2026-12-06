@@ -36,7 +36,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false;
-  String installedVersion='0.3.6';
+  String installedVersion='0.3.7';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -46,7 +46,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='0.3.6'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='0.3.7'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -124,7 +124,7 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','0.3.6');
+      await p.setString('catalogBuild','0.3.7');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
@@ -173,11 +173,11 @@ class _HubHomeState extends State<HubHome> {
     try{
       final result=await channel.invokeMethod<String>('openOcardCard',m.id);
       if(result=='started'){await opened(m);return true;}
-      if(result=='permission'){
+      if(result=='permission'||result=='gesture_permission'){
         if(!mounted)return true;
         final choice=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
           title:const Text('Ocard 會員卡自動跳轉（測試）'),
-          content:const Text('需由你手動啟用 Membership Hub 的無障礙服務。僅在點擊三個測試品牌後操作 Ocard，最多 18 秒，不儲存或傳輸會員條碼、點數或帳密。Android 系統的無障礙授權本身具有較高權限，可隨時關閉。設定後返回，再點一次品牌。'),
+          content:Text((result=='gesture_permission'?'服務已開啟，但手勢能力未生效。請先關閉服務再重新啟用。\n\n':'')+'需由你手動啟用 Membership Hub 的無障礙服務。僅在點擊三個測試品牌後操作 Ocard，最多 18 秒，不儲存或傳輸會員條碼、點數或帳密。Android 系統的無障礙授權本身具有較高權限，可隨時關閉。設定後返回，再點一次品牌。'),
           actions:[TextButton(onPressed:()=>Navigator.pop(ctx,'cancel'),child:const Text('取消')),
             TextButton(onPressed:()=>Navigator.pop(ctx,'manual'),child:const Text('只開啟 Ocard')),
             FilledButton(onPressed:()=>Navigator.pop(ctx,'settings'),child:const Text('前往設定'))]));
@@ -303,6 +303,10 @@ class _HubHomeState extends State<HubHome> {
         ListTile(title:const Text('更新商家資料'),subtitle:Text(status),onTap:busy?null:()=>refresh()),
         ListTile(title:const Text('新增自訂會員'),onTap:()=>edit()),
         ListTile(title:const Text('批次加入我的 Ocard 會員'),onTap:importOcard),
+        if(Platform.isAndroid)ListTile(title:const Text('Ocard 跳轉診斷'),subtitle:const Text('查看最近一次操作停止原因（本機）'),onTap:() async {
+          try{final info=await channel.invokeMethod<String>('ocardNavigationDiagnostic')??'尚無結果';if(!mounted)return;
+          await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Ocard 跳轉診斷'),content:Text(info),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('關閉'))]));}catch(_){msg('無法取得診斷資訊');}
+        }),
         if(Platform.isAndroid)ListTile(title:const Text('Ocard 自動跳轉權限（測試）'),subtitle:const Text('只支援睿亮、冰塔、雲雀國際'),onTap:() async {try{await channel.invokeMethod<bool>('openAccessibilitySettings');}catch(_){msg('無法開啟設定');}}),
         const ListTile(title:Text('資料隱私'),subtitle:Text('收藏與自訂入口僅儲存在本機，不需登入。')),
         ListTile(leading:const Icon(Icons.system_update),title:Text('檢查 APP 更新 · v$installedVersion'),subtitle:Text(checkingUpdate?'檢查中':'Android / iOS 同步版本'),onTap:checkingUpdate?null:()=>checkUpdate()),

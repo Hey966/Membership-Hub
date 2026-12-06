@@ -28,6 +28,16 @@ class OcardNavigationService : AccessibilityService() {
             "ocard-skylark" to listOf("雲雀國際")
         )
         private var instance: OcardNavigationService? = null
+        private var lastStatus = "尚未執行"
+        fun diagnostic(): String {
+            val service = instance ?: return "無障礙服務未連接；上次：$lastStatus"
+            val enabled = service.serviceInfo.capabilities and android.accessibilityservice.AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0
+            return (if (enabled) "服務已連接，手勢能力可用" else "服務已連接，但手勢能力未生效") + "\n上次：" + lastStatus
+        }
+        fun gesturesReady(): Boolean {
+            val service = instance ?: return false
+            return service.serviceInfo.capabilities and android.accessibilityservice.AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0
+        }
         fun connected(): Boolean = instance != null
         fun supports(id: String): Boolean = targets.containsKey(id)
         fun begin(id: String): Boolean {
@@ -57,7 +67,7 @@ class OcardNavigationService : AccessibilityService() {
         override fun run() {
             if (names.isEmpty()) return
             if (SystemClock.uptimeMillis() >= deadline) {
-                finish("找不到指定會員卡，已停止自動操作")
+                finish("逾時停止：$lastStatus")
                 return
             }
             try { step() } catch (_: Exception) {
@@ -85,6 +95,7 @@ class OcardNavigationService : AccessibilityService() {
     private fun startRequest(target: List<String>) {
         stopRequest()
         names = target
+        lastStatus = "等待 Ocard 開啟"
         deadline = SystemClock.uptimeMillis() + 18000
         nextAction = SystemClock.uptimeMillis() + 1000
         seenOcard = false
@@ -106,6 +117,7 @@ class OcardNavigationService : AccessibilityService() {
         gesturePending = false
     }
     private fun finish(message: String) {
+        lastStatus = message
         stopRequest()
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
@@ -213,17 +225,35 @@ class OcardNavigationService : AccessibilityService() {
         return false
     }
 
+    // Prefer the semantic click for the bottom navigation, but only within
+    // the individual member-card slot. Never click a shared navigation parent.
+    private fun bottomMemberClick(node: AccessibilityNodeInfo, window: Rect): Boolean {
+        var candidate: AccessibilityNodeInfo? = node
+        repeat(4) {
+            val n = candidate ?: return@repeat
+            val b = bounds(n)
+            if (n.packageName?.toString() != PACKAGE || n.isPassword || !n.isVisibleToUser ||
+                b.isEmpty || b.width() > window.width() / 4 ||
+                b.height() > window.height() / 5 ||
+                b.centerX() < window.left + window.width() * 3 / 5 ||
+                b.centerX() > window.left + window.width() * 4 / 5 ||
+                b.centerY() < window.top + window.height() * 3 / 4) return@repeat
+            if (n.isClickable && n.isEnabled && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+            candidate = n.parent
+        }
+        return tap(node, window)
+    }
     private fun step() {
         if (gesturePending || SystemClock.uptimeMillis() < nextAction) return
-        val root = rootInActiveWindow ?: return
+        val root = rootInActiveWindow ?: run { lastStatus = "等待可辨識畫面"; return }
         if (root.packageName?.toString() != PACKAGE) {
-            if (seenOcard) stopRequest()
+            if (seenOcard) { finish("Ocard 已離開前景，停止操作") }
             return
         }
         seenOcard = true
         val nodes = collect(root)
         val window = bounds(root)
-        if (window.isEmpty) return
+        if (window.isEmpty) { lastStatus = "畫面範圍無效"; return }
         fun has(vararg labels: String) = nodes.any { labelMatches(it, labels.toList()) }
         val cardPage = has("品牌資訊", "品牌信息") && has("品牌動態", "品牌动态") && has("點數", "点数")
         if (cardPage) {
@@ -238,7 +268,7 @@ class OcardNavigationService : AccessibilityService() {
             }
             return
         }
-        if (clickAttempted) return
+        if (clickAttempted) { lastStatus = "已點擊品牌，等待確認會員卡頁面"; return }
 
         val tabs = headerTabs(nodes, window)
         val search = nodes.firstOrNull {
@@ -256,6 +286,7 @@ class OcardNavigationService : AccessibilityService() {
         val memberSelected = tabs?.let { selectedTab(it.member, listOf(it.gifts, it.wall)) } ?: false
 
         if (tabs != null) {
+            lastStatus = "已辨識上方分頁"
             // Reconfirm on every screen, never retain a stale member-page flag.
             memberListConfirmed = !wallContent && !wallSelected && !giftsSelected &&
                 (memberSelected || search != null)
@@ -265,6 +296,7 @@ class OcardNavigationService : AccessibilityService() {
                     return
                 }
                 memberTabPressed = true
+                lastStatus = "切換上方會員卡分頁"
                 if (!tap(tabs.member, window)) {
                     finish("無法定位會員卡分頁，已停止")
                     return
@@ -284,6 +316,7 @@ class OcardNavigationService : AccessibilityService() {
                     bounds(it).centerY() < window.top + window.height() * 85 / 100
             }
             if (matched != null) {
+                lastStatus = "找到指定品牌，等待會員卡頁面"
                 if (tap(matched, window)) {
                     clickAttempted = true
                     pause(1300)
@@ -295,11 +328,13 @@ class OcardNavigationService : AccessibilityService() {
             // Prefer exact search icon; if it is inaccessible, scroll strictly vertically.
             if (search != null && tap(search, window)) {
                 searchOpened = true
+                lastStatus = "已點擊會員卡搜尋"
                 pause(1400)
                 return
             }
             if (scrolled < 6 && verticalScroll(window, tabs)) {
                 scrolled++
+                lastStatus = "垂直查找會員卡"
                 pause(1000)
                 return
             }
@@ -307,6 +342,7 @@ class OcardNavigationService : AccessibilityService() {
             return
         }
         if (memberListConfirmed && searchOpened && !searchEntered) {
+            lastStatus = "等待會員卡搜尋欄"
             val field = nodes.firstOrNull {
                 it.isVisibleToUser && it.isEditable && !it.isPassword &&
                 it.className?.toString()?.contains("EditText") == true &&
@@ -318,22 +354,33 @@ class OcardNavigationService : AccessibilityService() {
                 }
                 if (field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
                     searchEntered = true
+                    lastStatus = "已輸入品牌，等待搜尋結果"
                     pause()
                 }
             }
             return
         }
-        if (tabs == null && !searchOpened && !memberListConfirmed && navAttempts == 0) {
-            if (!has("探索", "Rewards", "錢包", "我的")) return
+        if (tabs == null && !searchOpened && !memberListConfirmed) {
+            if (navAttempts > 0) {
+                lastStatus = "已點擊底部會員卡，等待上方會員卡分頁"
+                return
+            }
+            // Do not require a specific accessibility representation of every tab.
+            // Match the visible member label in its individual bottom navigation slot.
             val tab = nodes.filter {
                 labelMatches(it, listOf("會員卡", "会员卡")) &&
-                    bounds(it).centerY() > window.top + window.height() * 3 / 4
+                    bounds(it).centerY() > window.top + window.height() * 3 / 4 &&
+                    bounds(it).centerX() > window.left + window.width() * 3 / 5 &&
+                    bounds(it).centerX() < window.left + window.width() * 4 / 5
             }.maxByOrNull { bounds(it).centerY() }
             if (tab != null) {
                 navAttempts++
-                if (!tap(tab, window)) finish("無法開啟會員卡列表")
-                else pause(1500)
+                lastStatus = "已定位底部會員卡按鈕"
+                if (!bottomMemberClick(tab, window)) finish("底部會員卡按鈕無法點擊")
+                else pause(1800)
+                return
             }
+            lastStatus = "未辨識到底部會員卡按鈕"
         }
     }
 }
