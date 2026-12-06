@@ -24,5 +24,5 @@ Android 產出 debug APK（可側載，後續更新可能需要相同簽署金�
 - Android 下載 APK、驗證 SHA-256，再交給系統安裝；首次需要允許此 APP 安裝其他應用程式。
 - iOS 同步偵測，但無簽署檔案不宣稱可安裝。
 - 只有 Android 與 iOS 都編譯成功、Android 有固定私密簽署金鑰，才會發布正式 Release。
-- 在 Settings > Secrets and variables > Actions 設定 ANDROID_KEYSTORE_BASE64、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS、ANDROID_KEY_PASSWORD。保留離線備份，禁止提交金鑰或密碼。設定完成後以 Actions 手動執行 Build mobile。未設定時只產生測試用 APK，不發布。
+- 在 Settings > Secrets and variables > Actions 新增名稱 ANDROID_SIGNING_BUNDLE 的 repository secret，內容為私密簽署 JSON（keystore、password、alias）。保留離線備份，禁止提交金鑰或密碼。設定完成後以 Actions 手動執行 Build mobile。未設定時只產生測試用 APK，不發布。
 - v0.1.0 為臨時 debug 簽署，第一次換成固定簽署需先解除安裝，會清除本機資料。之後同一簽署可覆蓋保留資料。
