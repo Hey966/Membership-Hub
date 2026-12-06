@@ -10,7 +10,7 @@
       "Fami"
     ],
     "androidPackage": "grasea.familife",
-    "iosStore": "https://apps.apple.com/tw/app/id926152183",
+    "iosStore": "https://apps.apple.com/tw/app/id431477571",
     "source": "https://play.google.com/store/apps/details?id=grasea.familife&gl=TW",
     "verifiedAt": "2026-12-06",
     "web": "https://www.family.com.tw/Marketing/zh/Member"
@@ -1263,13 +1263,14 @@
       "LINE",
       "Decathlon"
     ],
-    "androidPackage": "",
-    "iosStore": "",
-    "source": "https://page.line.me/decathlon.tw",
+    "androidPackage": "com.decathlon.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1494108710",
+    "source": "https://www.decathlon.tw/s/decathlonapp",
     "verifiedAt": "2026-12-06",
     "line": "https://line.me/R/ti/p/@decathlon.tw",
     "lineSource": "https://page.line.me/decathlon.tw",
-    "provider": "LINE"
+    "web": "https://www.decathlon.tw/s/decathlonapp",
+    "note": "APP 優先；官方 LINE 會員綁定為其他入口。"
   },
   {
     "id": "zhenfang",
@@ -1283,8 +1284,8 @@
     "iosStore": "",
     "source": "https://www.12cm.com.tw/clients/zhenfang/",
     "verifiedAt": "2026-12-06",
-    "line": "https://line.me/R/ti/p/@716csjfp",
-    "lineSource": "https://page.line.me/716csjfp",
+    "line": "https://line.me/R/ti/p/@zhenfang.tw",
+    "lineSource": "https://page.line.me/zhenfang.tw",
     "provider": "LINE"
   },
   {
@@ -1299,8 +1300,8 @@
     "iosStore": "",
     "source": "https://tw.linebiz.com/case-study/kaidonno1/",
     "verifiedAt": "2026-12-06",
-    "line": "https://line.me/R/ti/p/@qea6567u",
-    "lineSource": "https://page.line.me/qea6567u",
+    "line": "https://line.me/R/ti/p/@kaidon",
+    "lineSource": "https://page.line.me/kaidon",
     "provider": "LINE"
   },
   {
@@ -1348,8 +1349,8 @@
     "iosStore": "",
     "source": "https://page.line.me/xoq9016a/showcase/1144093063204007",
     "verifiedAt": "2026-12-06",
-    "line": "https://line.me/R/ti/p/@nqm3625d",
-    "lineSource": "https://page.line.me/nqm3625d",
+    "line": "https://line.me/R/ti/p/@dookki_tw",
+    "lineSource": "https://page.line.me/dookki_tw",
     "provider": "LINE"
   },
   {
@@ -1871,5 +1872,192 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-chiyuan",
+    "name": "季緣 CHI YUAN",
+    "category": "飲料",
+    "keywords": [
+      "Ocard",
+      "季緣",
+      "CHI YUAN"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/xrKoMl?m=invite_page",
+    "web": "https://ocard.co/W/xrKoMl?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+  },
+  {
+    "id": "ocard-chan-hotpot",
+    "name": "詹記麻辣火鍋",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "詹記"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/pm1aOm?m=invite_page",
+    "web": "https://ocard.co/W/pm1aOm?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+  },
+  {
+    "id": "ocard-ruh",
+    "name": "路人咖啡 RuhCafe",
+    "category": "飲料",
+    "keywords": [
+      "Ocard",
+      "路人咖啡",
+      "RuhCafe"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lKdMjZ?m=invite_page",
+    "web": "https://ocard.co/W/lKdMjZ?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+  },
+  {
+    "id": "ocard-oneone",
+    "name": "ONE&ONE 燒肉",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "ONE ONE",
+      "ONE&ONE"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/mkYvAl?m=invite_page",
+    "web": "https://ocard.co/W/mkYvAl?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+  },
+  {
+    "id": "ocard-shishen",
+    "name": "十什燒肉",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/m1nzvx?m=invite_page",
+    "web": "https://ocard.co/W/m1nzvx?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+  },
+  {
+    "id": "ocard-sensen",
+    "name": "森森燒肉",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/0mjJ4m?m=invite_page",
+    "web": "https://ocard.co/W/0mjJ4m?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+  },
+  {
+    "id": "ocard-zang-hotpot",
+    "name": "藏王極上鍋物",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "藏王",
+      "鼎珍旺",
+      "鼎珍旺餐飲集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/myoDQl?m=invite_page",
+    "web": "https://ocard.co/W/myoDQl?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+  },
+  {
+    "id": "ocard-zang-yakiniku",
+    "name": "藏王極上燒肉餐酒館",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "藏王",
+      "鼎珍旺",
+      "鼎珍旺餐飲集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/myoDQl?m=invite_page",
+    "web": "https://ocard.co/W/myoDQl?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+  },
+  {
+    "id": "ocard-zang-shokudo",
+    "name": "藏王日式食堂",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "藏王",
+      "鼎珍旺",
+      "鼎珍旺餐飲集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/myoDQl?m=invite_page",
+    "web": "https://ocard.co/W/myoDQl?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+  },
+  {
+    "id": "ocard-zang-sukiyaki",
+    "name": "藏王極上壽喜燒",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "藏王",
+      "鼎珍旺",
+      "鼎珍旺餐飲集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/myoDQl?m=invite_page",
+    "web": "https://ocard.co/W/myoDQl?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+  },
+  {
+    "id": "ocard-broccoli",
+    "name": "Broccoli Beer 韓國餐酒館",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "藏王",
+      "鼎珍旺",
+      "鼎珍旺餐飲集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/myoDQl?m=invite_page",
+    "web": "https://ocard.co/W/myoDQl?m=invite_page",
+    "provider": "Ocard",
+    "verifiedAt": "2026-12-06",
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
   }
 ]

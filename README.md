@@ -34,3 +34,6 @@ Android 產出 debug APK（可側載，後續更新可能需要相同簽署金�
 
 ## v0.3.1
 Ocard 品牌 63 筆。各品牌來源及集團對照見 assets/merchants.json。入會頁不等於會員卡，未確認可公開直達指定已加入會員卡的深層連結；不可透過猜測 scheme 或私有 API 實現。Android 13+ 使用 IntentSender 加強啟動。iOS 維持無簽署編譯。
+
+## v0.3.2
+136 筆目錄，Ocard 74 筆。已核對現有 Google Play 套件與 Apple Store 頁面，修正全家 iOS ID，補迪卡儂 APP 及校正部分 LINE ID。商家點擊優先 APP / 商店，再 LINE / 網頁；其他入口保留於詳細資料。Ocard 分類與本機批次匯入可補個人會員，不宣稱自動取得 Ocard 私人名冊。每次啟動刷新目錄，升版清除舊目錄優先權，保留收藏及自訂資料。

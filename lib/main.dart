@@ -36,7 +36,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false;
-  String installedVersion='0.3.1';
+  String installedVersion='0.3.2';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -46,7 +46,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null){final cached=Merchant.decode(saved);final merged={for(final m in bundled)m.id:m,for(final m in cached)m.id:m};for(final m in bundled){final old=merged[m.id]!;if(old.iosStore.isEmpty&&m.iosStore.isNotEmpty)merged[m.id]=m;}c=merged.values.toList();}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='0.3.2'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -54,8 +54,7 @@ class _HubHomeState extends State<HubHome> {
       if(!mounted)return;
       setState((){prefs=p;catalog=c;custom=mine;counts=usage;favorites=(p.getStringList('favorites')??[]).toSet();
       status=p.getString('updated')??'內建資料';ready=true;});
-      final last=DateTime.tryParse(p.getString('updated')??'');
-      if(last==null||DateTime.now().difference(last)>=const Duration(days:1))refresh(silent:true);
+      refresh(silent:true);
       checkUpdate(silent:true);
     }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
   }
@@ -107,15 +106,16 @@ class _HubHomeState extends State<HubHome> {
     if(busy||prefs==null)return;
     setState(()=>busy=true);
     try{
-      final r=await http.get(Uri.parse(catalogUrl)).timeout(const Duration(seconds:12));
+      final r=await http.get(Uri.parse(catalogUrl).replace(queryParameters:{'t':DateTime.now().millisecondsSinceEpoch.toString()}),headers:{'Cache-Control':'no-cache'}).timeout(const Duration(seconds:12));
       if(r.statusCode!=200||r.bodyBytes.length>2000000)throw const FormatException('catalog');
       final raw=utf8.decode(r.bodyBytes), next=Merchant.decode(raw);
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
+      await p.setString('catalogBuild','0.3.2');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
-      if(mounted)setState((){catalog=next;status=date;if(!all.any((m)=>m.category==category))category='全部';});
+      if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
       if(!silent)msg('商家資料更新完成');
     }catch(_){if(!silent)msg('更新失敗，保留離線資料');}
     finally{if(mounted)setState(()=>busy=false);}
@@ -155,37 +155,49 @@ class _HubHomeState extends State<HubHome> {
     }
     return false;
   }
-  Future<void> openOcard(Merchant m) async {
-    if(m.id=='ocard'){
-      if(await appOrStore(m)){await opened(m);return;}
-      if(m.web.isNotEmpty&&await openUrl(m.web))return;
-      msg('無法開啟 Ocard');return;
-    }
-    if(!mounted)return;
-    final action=await showModalBottomSheet<String>(context:context,builder:(ctx)=>SafeArea(child:SingleChildScrollView(child:Padding(
-      padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Text(m.name,style:Theme.of(ctx).textTheme.headlineSmall),
-        const Text('Ocard 未公開可直達指定已加入會員卡的連結。以下提供可用入口。'),
-        if(m.note.isNotEmpty)Text(m.note),
-        const SizedBox(height:12),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,'app'),child:const Text('開啟 Ocard APP')),
-        OutlinedButton(onPressed:()=>Navigator.pop(ctx,'copy'),child:const Text('複製品牌名稱並開啟 Ocard')),
-        if(m.web.isNotEmpty)OutlinedButton(onPressed:()=>Navigator.pop(ctx,'join'),child:const Text('官方品牌入會頁')),
-        OutlinedButton(onPressed:()=>Navigator.pop(ctx,'store'),child:Text(Platform.isAndroid?'Google Play 下載頁':'App Store 下載頁')),
-      ])))));
-    if(action==null||!mounted)return;
-    if(action=='copy'){await Clipboard.setData(ClipboardData(text:m.name));msg('已複製品牌名稱');}
-    final ok=action=='join'?await openUrl(m.web):action=='store'?await openStore(m):await appOrStore(m);
-    if(ok){await opened(m);}else{msg('無法開啟此入口，請確認網路或 Ocard 安裝狀態');}
-  }
   Future<void> openMerchant(Merchant m) async {
-    if(m.provider=='Ocard'){await openOcard(m);return;}
     if(m.hasApp&&await appOrStore(m)){await opened(m);return;}
     if(m.line.isNotEmpty&&await openUrl(m.line)){msg('已開啟 LINE 入口');await opened(m);return;}
-    if(m.web.isNotEmpty&&await openUrl(m.web)){msg('未能開啟 APP，已改用網頁');await opened(m);return;}
+    if(m.web.isNotEmpty&&await openUrl(m.web)){msg('已開啟官方網頁');await opened(m);return;}
     if(!mounted)return;
     msg('目前無可用的會員入口，請查看詳細資料');
     await details(m);
+  }
+  Future<void> searchOcard(String name) async {
+    final value=name.trim();
+    if(value.isNotEmpty)await Clipboard.setData(ClipboardData(text:value));
+    final matches=all.where((m)=>m.id=='ocard');
+    if(matches.isEmpty){msg('Ocard 入口尚未載入');return;}
+    if(await appOrStore(matches.first)){
+      if(value.isNotEmpty)msg('已複製搜尋名稱，請在 Ocard 搜尋或會員卡中查找');
+    }else{msg('無法開啟 Ocard');}
+  }
+  Future<void> importOcard() async {
+    String input='';
+    final names=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('批次加入我的 Ocard 會員'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Text('將 Ocard 會員名稱貼上，每行一間，或用逗號分隔。只加入本機，不需要提供會員帳號、電話或條碼。'),
+        TextField(minLines:3,maxLines:8,onChanged:(v)=>input=v,decoration:const InputDecoration(hintText:'品牌 A\\n品牌 B'))
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),FilledButton(onPressed:()=>Navigator.pop(ctx,input),child:const Text('加入'))]));
+    if(names==null||!mounted)return;
+    final values=names.split(RegExp(r'[\\n\\r,，、；;]+')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).take(200).toSet();
+    final roots=all.where((m)=>m.id=='ocard');
+    if(roots.isEmpty){msg('Ocard 入口尚未載入');return;}
+    final root=roots.first;
+    final stamp=DateTime.now().microsecondsSinceEpoch;
+    int count=0;
+    setState((){
+      for(final name in values){
+        if(all.any((m)=>Merchant.normalize(m.name)==Merchant.normalize(name)&&m.provider=='Ocard'))continue;
+        custom.add(Merchant(id:'local-ocard-$stamp-$count',name:name,category:'我的 Ocard',keywords:const ['Ocard'],
+          androidPackage:root.androidPackage,iosStore:root.iosStore,provider:'Ocard',note:'使用者自行新增；尚未驗證品牌專屬入口。'));
+        count++;
+      }
+    });
+    await save();
+    msg('已新增 $count 筆 Ocard 會員');
   }
   Future<void> toggle(Merchant m) async {
     setState(()=>favorites.contains(m.id)?favorites.remove(m.id):favorites.add(m.id));
@@ -198,7 +210,8 @@ class _HubHomeState extends State<HubHome> {
       if(m.verifiedAt.isNotEmpty)Text('資料查證：'+m.verifiedAt),
       const SizedBox(height:12),
       if(m.note.isNotEmpty)Text(m.note),
-      if(m.provider=='Ocard')const Text('目前開啟 Ocard 會員平台，尚不保證直接進入單一品牌會員卡。'),
+      if(m.provider=='Ocard')const Text('Ocard 平台入口；尚無已驗證的指定會員卡深層連結。'),
+      if(m.provider=='Ocard'&&m.id!='ocard')OutlinedButton(onPressed:()=>searchOcard(m.name),child:const Text('複製品牌名稱並開啟 Ocard')),
       if(m.hasApp)OutlinedButton(onPressed:() async {if(await appOrStore(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 或下載入口');}},child:Text(m.provider=='Ocard'?'開啟 Ocard APP / 下載':'開啟商家 APP / 下載')),
       if(m.line.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.line)){await opened(m);}else{msg('無法開啟 LINE');}},child:const Text('LINE 會員／官方帳號')),
       if(m.web.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.web)){await opened(m);}else{msg('無法開啟網頁');}},child:Text(m.provider=='Ocard'&&m.id!='ocard'?'官方品牌入會頁':'官方網頁')),
@@ -226,7 +239,7 @@ class _HubHomeState extends State<HubHome> {
       if(!form.currentState!.validate())return;
       try{
         final m=Merchant.fromJson({'id':existing?.id??'local-'+DateTime.now().microsecondsSinceEpoch.toString(),'name':name,'category':cat,
-        'keywords':keys.split(RegExp('[,，]')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),'androidPackage':pkg,'iosLink':ios,'iosStore':iosStore,'line':line,'web':web});
+        'keywords':keys.split(RegExp('[,，]')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),'androidPackage':pkg,'iosLink':ios,'iosStore':iosStore,'line':line,'web':web,'provider':existing?.provider??'','note':existing?.note??''});
         Navigator.pop(ctx,m);
       }catch(_){msg('請確認套件名稱與 HTTPS 入口格式');}
     },child:const Text('儲存'))]));
@@ -240,8 +253,8 @@ class _HubHomeState extends State<HubHome> {
       IconButton(tooltip:'收藏',icon:Icon(favorites.contains(m.id)?Icons.star:Icons.star_border),onPressed:()=>toggle(m)),
       IconButton(tooltip:'其他入口',icon:const Icon(Icons.more_vert),onPressed:()=>details(m))])));
   @override Widget build(BuildContext context){
-    final cats=['全部',...all.map((m)=>m.category).toSet().where((c)=>c!='全部')];
-    final list=all.where((m)=>m.matches(query)&&(category=='全部'||m.category==category)&&(tab!=2||favorites.contains(m.id))).toList()
+    final cats=['全部','Ocard',...all.map((m)=>m.category).toSet().where((c)=>c!='全部'&&c!='Ocard')];
+    final list=all.where((m)=>m.matches(query)&&(category=='全部'||m.category==category||(category=='Ocard'&&m.provider=='Ocard'))&&(tab!=2||favorites.contains(m.id))).toList()
       ..sort((a,b){final f=(favorites.contains(b.id)?1:0)-(favorites.contains(a.id)?1:0);return f!=0?f:(counts[b.id]??0).compareTo(counts[a.id]??0);});
     final frequent=all.where((m)=>favorites.contains(m.id)||(counts[m.id]??0)>0).toList()..sort((a,b)=>(counts[b.id]??0).compareTo(counts[a.id]??0));
     return Scaffold(appBar:AppBar(title:const Text('Membership Hub'),actions:[
@@ -253,6 +266,7 @@ class _HubHomeState extends State<HubHome> {
       body:!ready?const Center(child:CircularProgressIndicator()):prefs==null?Center(child:FilledButton(onPressed:load,child:Text(status))):tab==3?ListView(padding:const EdgeInsets.all(16),children:[
         ListTile(title:const Text('更新商家資料'),subtitle:Text(status),onTap:busy?null:()=>refresh()),
         ListTile(title:const Text('新增自訂會員'),onTap:()=>edit()),
+        ListTile(title:const Text('批次加入我的 Ocard 會員'),onTap:importOcard),
         const ListTile(title:Text('資料隱私'),subtitle:Text('收藏與自訂入口僅儲存在本機，不需登入。')),
         ListTile(leading:const Icon(Icons.system_update),title:Text('檢查 APP 更新 · v$installedVersion'),subtitle:Text(checkingUpdate?'檢查中':'Android / iOS 同步版本'),onTap:checkingUpdate?null:()=>checkUpdate()),
         const ListTile(title:Text('跳轉限制'),subtitle:Text('Android 優先開啟 APP，失敗後前往 Google Play。iOS 優先使用已確認的 Universal Link，否則前往 App Store。')),
@@ -265,6 +279,8 @@ class _HubHomeState extends State<HubHome> {
             Wrap(spacing:8,children:frequent.take(6).map((m)=>ActionChip(label:Text(m.name),onPressed:()=>openMerchant(m))).toList())],
           Padding(padding:const EdgeInsets.all(8),child:Text('商家會員 · '+list.length.toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18))),
           if(list.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('找不到符合的商家'))),
+          if(list.isEmpty&&query.trim().isNotEmpty&&tab!=2)OutlinedButton(onPressed:()=>searchOcard(query),child:const Text('複製搜尋名稱並開啟 Ocard')),
+          if(category=='Ocard')OutlinedButton(onPressed:importOcard,child:const Text('批次加入我的 Ocard 會員')),
           ...list.map(tile)
         ]))
       ])));
