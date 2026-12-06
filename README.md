@@ -43,3 +43,6 @@ Ocard 品牌 63 筆。各品牌來源及集團對照見 assets/merchants.json。
 
 ## v0.3.4
 更新檢查區分原始碼版本與正式 Release。缺少 ANDROID_SIGNING_BUNDLE 時，CI 僅產出測試 APK，不能保證覆蓋；新版會提示未發布的開發版本而非「已是最新」。首次從測試簽署切換至固定簽署需確認本機資料備份。
+
+### 固定簽署啟用驗證
+設定 repository secret `ANDROID_SIGNING_BUNDLE` 後重新觸發建置。以 APK 簽署驗證通過及 publish 工作成功為準；未完成之前不得視為可自動更新。首次安裝固定簽署版本前，請保留舊版收藏及自訂資料的備份。
