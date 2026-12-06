@@ -35,7 +35,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build APK (retry transient network errors)
         env:
-          FEEDBACK_ENDPOINT: ${{ vars.FEEDBACK_ENDPOINT }}
+          FEEDBACK_ENDPOINT: https://membership-hub-feedback.netlify.app/api/feedback
         run: |
           cd "$RUNNER_TEMP/membership_hub"
           set -o pipefail
@@ -102,7 +102,7 @@ jobs:
       - run: bash tools/prepare.sh "$RUNNER_TEMP/membership_hub"
       - name: Build unsigned iOS app
         env:
-          FEEDBACK_ENDPOINT: ${{ vars.FEEDBACK_ENDPOINT }}
+          FEEDBACK_ENDPOINT: https://membership-hub-feedback.netlify.app/api/feedback
         run: |
           cd "$RUNNER_TEMP/membership_hub"
           flutter build ios --release --no-codesign --dart-define=FEEDBACK_ENDPOINT="${FEEDBACK_ENDPOINT:-}"
@@ -121,6 +121,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Verify production feedback write before initial activation
+        run: |
+          if grep -qx 'version: 1.2.1+16' pubspec.yaml; then
+            node backend/smoke-feedback.mjs
+          fi
       - uses: actions/download-artifact@v4
         with:
           name: Membership-Hub-Android

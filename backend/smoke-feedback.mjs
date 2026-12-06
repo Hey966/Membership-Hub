@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+const url='https://membership-hub-feedback.netlify.app/api/feedback';
+const run=process.env.GITHUB_RUN_ID;
+assert.match(run??'',/^\d+$/);
+const data={category:'其他',merchant:'CI 自動驗證',description:'系統測試回報，不是使用者問題；正式後端驗證。GitHub Actions run '+run,version:'1.2.1',platform:'android'};
+const res=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(30000)});
+assert.equal(res.status,201,'Feedback API must return HTTP 201 before release');
+const receipt=await res.json();
+assert.ok(Number.isSafeInteger(receipt.id)&&receipt.id>0,'Expected a private issue receipt');
+console.log('Production feedback write confirmed; synthetic issue #'+receipt.id+'; run '+run);

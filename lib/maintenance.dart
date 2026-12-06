@@ -36,13 +36,17 @@ class _FeedbackPageState extends State<FeedbackPage> {
   Future<void> send() async {
     if(sending||!consent||!form.currentState!.validate())return;
     final uri=Uri.tryParse(endpoint);
-    if(uri==null||uri.scheme!='https'||uri.host.isEmpty)return;
+    if(uri==null||uri.scheme!='https'||uri.host!='membership-hub-feedback.netlify.app'||uri.path!='/api/feedback'||uri.userInfo.isNotEmpty||uri.hasPort||uri.hasQuery||uri.hasFragment)return;
     setState(()=>sending=true);
     try{
       final res=await http.post(uri,headers:{'Content-Type':'application/json'},body:jsonEncode({
         'category':category,'merchant':merchant.text.trim(),'description':description.text.trim(),
         'version':widget.version,'platform':Platform.operatingSystem
-      })).timeout(const Duration(seconds:20));
+      })).timeout(const Duration(seconds:25));
+      if(res.statusCode==429){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('回報過於頻繁，請稍後再試。')));
+        return;
+      }
       if(res.statusCode!=201)throw Exception('send');
       final result=jsonDecode(res.body) as Map;
       if(result['id'] is! int)throw Exception('invalid receipt');
