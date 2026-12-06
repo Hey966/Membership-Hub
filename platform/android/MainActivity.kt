@@ -14,6 +14,49 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "membership_hub/launcher").setMethodCallHandler { call, result ->
+            if (call.method == "ocardNavigationReady") {
+                result.success(OcardNavigationService.connected()); return@setMethodCallHandler
+            }
+            if (call.method == "openAccessibilitySettings") {
+                try {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    result.success(true)
+                } catch (_: Exception) { result.success(false) }
+                return@setMethodCallHandler
+            }
+            if (call.method == "openOcardCard") {
+                val id = call.arguments as? String
+                if (id == null || !OcardNavigationService.supports(id)) {
+                    result.success("unsupported"); return@setMethodCallHandler
+                }
+                if (!OcardNavigationService.connected()) {
+                    result.success("permission"); return@setMethodCallHandler
+                }
+                val pkg = OcardNavigationService.PACKAGE
+                try {
+                    // Arm the bounded request before launching, and cancel if launch fails.
+                    if (!OcardNavigationService.begin(id)) {
+                        result.success("permission"); return@setMethodCallHandler
+                    }
+                    var launched = false
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        try {
+                            packageManager.getLaunchIntentSenderForPackage(pkg).sendIntent(this, 0, null, null, null)
+                            launched = true
+                        } catch (_: Exception) {}
+                    }
+                    if (!launched) {
+                        val intent = packageManager.getLaunchIntentForPackage(pkg)
+                            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
+                        startActivity(intent)
+                    }
+                    result.success("started")
+                } catch (_: Exception) {
+                    OcardNavigationService.cancel()
+                    result.success("unavailable")
+                }
+                return@setMethodCallHandler
+            }
             if (call.method == "canInstallUpdates") {
                 result.success(Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()); return@setMethodCallHandler
             }

@@ -4,14 +4,16 @@ import 'package:membership_hub/merchant.dart';
 void main(){
   test('bundled catalog is valid and includes diverse providers',(){
     final rows=Merchant.decode(File('assets/merchants.json').readAsStringSync());
-    expect(rows.length,136);
-    expect(rows.where((m)=>m.provider=='Ocard').length,equals(74));
+    expect(rows.length,138);
+    expect(rows.where((m)=>m.provider=='Ocard').length,equals(76));
     expect(rows.where((m)=>m.line.isNotEmpty).length,greaterThan(5));
     expect(rows.where((m)=>m.androidPackage.isNotEmpty).every((m)=>m.iosStore.isNotEmpty),true);
     expect(rows.firstWhere((m)=>m.id=='familymart').androidStore,contains('grasea.familife'));
     expect(rows.firstWhere((m)=>m.id=='familymart').iosStore,endsWith('id431477571'));
     expect(rows.firstWhere((m)=>m.id=='decathlon').hasApp,true);
     expect(rows.firstWhere((m)=>m.id=='ocard-sensen').provider,'Ocard');
+    expect(rows.firstWhere((m)=>m.id=='ocard-relight').matches('睿亮'),true);
+    expect(rows.firstWhere((m)=>m.id=='ocard-beingtop').matches('冰塔'),true);
     expect(rows.firstWhere((m)=>m.id=='ocard-yakiniku').matches('燒肉LIKE'),true);
   });
   test('reject invalid App Store URL',(){

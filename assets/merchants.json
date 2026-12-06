@@ -2059,5 +2059,37 @@
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
     "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+  },
+  {
+    "id": "ocard-relight",
+    "name": "睿亮手機配件",
+    "category": "生活",
+    "keywords": [
+      "Ocard",
+      "睿亮",
+      "RELIGHT",
+      "手機配件"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "provider": "Ocard",
+    "source": "https://play.google.com/store/apps/details?id=com.ocard",
+    "note": "使用者提供的 Ocard 會員卡畫面確認品牌；未確認公開 Deep Link。"
+  },
+  {
+    "id": "ocard-beingtop",
+    "name": "冰塔・BeingTop 職人雪花冰",
+    "category": "飲料",
+    "keywords": [
+      "Ocard",
+      "冰塔",
+      "BeingTop",
+      "雪花冰"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "provider": "Ocard",
+    "source": "https://play.google.com/store/apps/details?id=com.ocard",
+    "note": "使用者提供的 Ocard 會員卡畫面確認品牌；未確認公開 Deep Link。"
   }
 ]
