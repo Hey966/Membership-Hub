@@ -52,6 +52,8 @@ class _HubHomeState extends State<HubHome> {
       if(!mounted)return;
       setState((){prefs=p;catalog=c;custom=mine;counts=usage;favorites=(p.getStringList('favorites')??[]).toSet();
       status=p.getString('updated')??'內建資料';ready=true;});
+      final last=DateTime.tryParse(p.getString('updated')??'');
+      if(last==null||DateTime.now().difference(last)>=const Duration(days:1))await refresh(silent:true);
     }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
   }
   Future<void> save() async {
