@@ -36,7 +36,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false;
-  String installedVersion='0.3.0';
+  String installedVersion='0.3.1';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -146,17 +146,40 @@ class _HubHomeState extends State<HubHome> {
   }
   Future<bool> appOrStore(Merchant m) async {
     if(await native(m)){
-      if(m.provider=='Ocard')msg('已開啟 Ocard，請在會員卡中選擇品牌');
+      if(m.provider=='Ocard')msg('已開啟 Ocard，請在會員卡選擇品牌或集團');
       return true;
     }
-    if(Platform.isIOS&&m.provider=='Ocard'&&m.web.isNotEmpty&&await openUrl(m.web,universal:true))return true;
     if(await openStore(m)){
       msg(Platform.isIOS&&m.iosLink.isEmpty?'已開啟 App Store；已安裝時可點「打開」':'無法直接開啟 APP，已前往下載頁面');
       return true;
     }
     return false;
   }
+  Future<void> openOcard(Merchant m) async {
+    if(m.id=='ocard'){
+      if(await appOrStore(m)){await opened(m);return;}
+      if(m.web.isNotEmpty&&await openUrl(m.web))return;
+      msg('無法開啟 Ocard');return;
+    }
+    if(!mounted)return;
+    final action=await showModalBottomSheet<String>(context:context,builder:(ctx)=>SafeArea(child:SingleChildScrollView(child:Padding(
+      padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text(m.name,style:Theme.of(ctx).textTheme.headlineSmall),
+        const Text('Ocard 未公開可直達指定已加入會員卡的連結。以下提供可用入口。'),
+        if(m.note.isNotEmpty)Text(m.note),
+        const SizedBox(height:12),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,'app'),child:const Text('開啟 Ocard APP')),
+        OutlinedButton(onPressed:()=>Navigator.pop(ctx,'copy'),child:const Text('複製品牌名稱並開啟 Ocard')),
+        if(m.web.isNotEmpty)OutlinedButton(onPressed:()=>Navigator.pop(ctx,'join'),child:const Text('官方品牌入會頁')),
+        OutlinedButton(onPressed:()=>Navigator.pop(ctx,'store'),child:Text(Platform.isAndroid?'Google Play 下載頁':'App Store 下載頁')),
+      ])))));
+    if(action==null||!mounted)return;
+    if(action=='copy'){await Clipboard.setData(ClipboardData(text:m.name));msg('已複製品牌名稱');}
+    final ok=action=='join'?await openUrl(m.web):action=='store'?await openStore(m):await appOrStore(m);
+    if(ok){await opened(m);}else{msg('無法開啟此入口，請確認網路或 Ocard 安裝狀態');}
+  }
   Future<void> openMerchant(Merchant m) async {
+    if(m.provider=='Ocard'){await openOcard(m);return;}
     if(m.hasApp&&await appOrStore(m)){await opened(m);return;}
     if(m.line.isNotEmpty&&await openUrl(m.line)){msg('已開啟 LINE 入口');await opened(m);return;}
     if(m.web.isNotEmpty&&await openUrl(m.web)){msg('未能開啟 APP，已改用網頁');await opened(m);return;}
@@ -176,9 +199,9 @@ class _HubHomeState extends State<HubHome> {
       const SizedBox(height:12),
       if(m.note.isNotEmpty)Text(m.note),
       if(m.provider=='Ocard')const Text('目前開啟 Ocard 會員平台，尚不保證直接進入單一品牌會員卡。'),
-      if(m.hasApp)OutlinedButton(onPressed:() async {if(await appOrStore(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 或下載入口');}},child:Text(m.provider=='Ocard'?'開啟 Ocard / 下載':'開啟商家 APP / 下載')),
+      if(m.hasApp)OutlinedButton(onPressed:() async {if(await appOrStore(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 或下載入口');}},child:Text(m.provider=='Ocard'?'開啟 Ocard APP / 下載':'開啟商家 APP / 下載')),
       if(m.line.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.line)){await opened(m);}else{msg('無法開啟 LINE');}},child:const Text('LINE 會員／官方帳號')),
-      if(m.web.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.web)){await opened(m);}else{msg('無法開啟網頁');}},child:const Text('官方網頁')),
+      if(m.web.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.web)){await opened(m);}else{msg('無法開啟網頁');}},child:Text(m.provider=='Ocard'&&m.id!='ocard'?'官方品牌入會頁':'官方網頁')),
       if((Platform.isAndroid&&m.androidStore.isNotEmpty)||(Platform.isIOS&&m.iosStore.isNotEmpty))OutlinedButton(onPressed:()=>openStore(m),child:Text(Platform.isAndroid?'Google Play 下載頁':'App Store 下載頁')),
       if(m.source.isNotEmpty)TextButton(onPressed:()=>openUrl(m.source),child:const Text('查證來源')),
       if(m.lineSource.isNotEmpty)TextButton(onPressed:()=>openUrl(m.lineSource),child:const Text('LINE 查證來源')),

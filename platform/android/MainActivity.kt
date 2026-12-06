@@ -54,9 +54,19 @@ class MainActivity: FlutterActivity() {
                 result.success(false); return@setMethodCallHandler
             }
             try {
-                val intent = packageManager.getLaunchIntentForPackage(pkg)
-                    ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
-                startActivity(intent)
+                // API 33+ can launch without package visibility; fall back to explicit launcher intent.
+                var launched = false
+                if (Build.VERSION.SDK_INT >= 33) {
+                    try {
+                        packageManager.getLaunchIntentSenderForPackage(pkg).sendIntent(this, 0, null, null, null)
+                        launched = true
+                    } catch (_: Exception) {}
+                }
+                if (!launched) {
+                    val intent = packageManager.getLaunchIntentForPackage(pkg)
+                        ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
+                    startActivity(intent)
+                }
                 result.success(true)
             } catch (_: Exception) { result.success(false) }
         }

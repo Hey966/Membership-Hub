@@ -1,6 +1,5 @@
-# v0.3.0
-- 擴充會員目錄至 94 筆商家及會員平台，含獨立 APP、集團共用 APP、Ocard、LINE。
-- Android 優先開啟商家 APP，失敗時前往 Google Play 對應下載頁。
-- iOS 優先已確認 Universal Link，無可用連結則開啟 App Store 對應頁面（已安裝可手動點打開）。
-- 保留會員平台的品牌名稱、來源及替代入口；Ocard 尚未確認品牌專用 deep link。
-- 保留既有同步更新、收藏、離線功能。
+# v0.3.1
+- Ocard 目錄 32 → 63 筆；總計 125 筆。
+- Android 13+ 加入 IntentSender 啟動備援，不需廣泛查詢安裝清單。
+- Ocard 品牌顯示 APP、複製名稱、官方入會頁及商店選項。入會頁不冒充已加入會員卡；無公開深層連結時需在 Ocard 內選擇。
+- iOS 同步編譯，簽署仍暫緩。

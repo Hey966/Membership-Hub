@@ -4,8 +4,8 @@ import 'package:membership_hub/merchant.dart';
 void main(){
   test('bundled catalog is valid and includes diverse providers',(){
     final rows=Merchant.decode(File('assets/merchants.json').readAsStringSync());
-    expect(rows.length,94);
-    expect(rows.where((m)=>m.provider=='Ocard').length,greaterThan(20));
+    expect(rows.length,125);
+    expect(rows.where((m)=>m.provider=='Ocard').length,equals(63));
     expect(rows.where((m)=>m.line.isNotEmpty).length,greaterThan(5));
     expect(rows.where((m)=>m.androidPackage.isNotEmpty).every((m)=>m.iosStore.isNotEmpty),true);
     expect(rows.firstWhere((m)=>m.id=='familymart').androidStore,contains('grasea.familife'));

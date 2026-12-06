@@ -1184,42 +1184,48 @@
     "name": "胡同燒肉",
     "category": "餐飲",
     "keywords": [
-      "Ocard"
+      "Ocard",
+      "橘焱胡同"
     ],
     "androidPackage": "com.ocard",
     "iosStore": "https://apps.apple.com/tw/app/id978302973",
     "source": "https://ocard.co/",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+    "note": "橘焱胡同集團會員；適用門市以 Ocard 為準。",
+    "web": "https://ocard.co/W/pm1PBZ?m=invite_page"
   },
   {
     "id": "ocard-toriki",
     "name": "台北鳥喜",
     "category": "餐飲",
     "keywords": [
-      "Ocard"
+      "Ocard",
+      "橘焱胡同"
     ],
     "androidPackage": "com.ocard",
     "iosStore": "https://apps.apple.com/tw/app/id978302973",
     "source": "https://ocard.co/",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+    "note": "橘焱胡同集團會員；適用門市以 Ocard 為準。",
+    "web": "https://ocard.co/W/pm1PBZ?m=invite_page"
   },
   {
     "id": "ocard-ichigen",
     "name": "一幻拉麵",
     "category": "餐飲",
     "keywords": [
-      "Ocard"
+      "Ocard",
+      "橘焱胡同"
     ],
     "androidPackage": "com.ocard",
     "iosStore": "https://apps.apple.com/tw/app/id978302973",
     "source": "https://ocard.co/",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+    "note": "橘焱胡同集團會員；適用門市以 Ocard 為準。",
+    "web": "https://ocard.co/W/pm1PBZ?m=invite_page"
   },
   {
     "id": "ocard-grandmayfull",
@@ -1345,5 +1351,525 @@
     "line": "https://line.me/R/ti/p/@nqm3625d",
     "lineSource": "https://page.line.me/nqm3625d",
     "provider": "LINE"
+  },
+  {
+    "id": "ocard-takumi",
+    "name": "匠屋燒肉",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "匠屋"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/mywgel?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/mywgel?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-tkk",
+    "name": "頂呱呱集團 KWA KWA CLUB",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "頂呱呱",
+      "TKK",
+      "KWA KWA"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/x0a2jl?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/x0a2jl?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-success-steak",
+    "name": "成功牛排",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/mV1vAZ?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/mV1vAZ?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-kingping",
+    "name": "京星餐飲事業群",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "京星"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lzKpKZ?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/lzKpKZ?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-zhanlu",
+    "name": "湛盧咖啡",
+    "category": "飲料",
+    "keywords": [
+      "Ocard",
+      "湛盧",
+      "咖啡"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lz1pXx?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/lz1pXx?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-jiuding",
+    "name": "九鼎鍋",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/led2Qx?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/led2Qx?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-cong",
+    "name": "CONG CAPHE TW",
+    "category": "飲料",
+    "keywords": [
+      "Ocard",
+      "越南咖啡",
+      "共咖啡"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/ldGgYx?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/ldGgYx?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-meatboss",
+    "name": "肉老大頂級肉品涮涮鍋",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "肉老大"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/ldpEVl?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/ldpEVl?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-skylark",
+    "name": "雲雀國際",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "Skylark",
+      "雲雀"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/Mlqw5m?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-sarabeth",
+    "name": "Sarabeth's Taiwan",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "Sarabeths",
+      "紐約早餐女王"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/6ZAvRm?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/6ZAvRm?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-kitsuen",
+    "name": "橘焱胡同",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "橘焱",
+      "胡同"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/pm1PBZ?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/pm1PBZ?m=invite_page",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-grazie",
+    "name": "義式屋古拉爵",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "古拉爵",
+      "Grazie",
+      "雲雀國際"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://thedinernews.com/chain-restaurant-marketing-trends-skylark-30th-anniversary/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-syabu",
+    "name": "涮乃葉",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "Syabu Yo",
+      "涮乃葉",
+      "雲雀國際"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://thedinernews.com/chain-restaurant-marketing-trends-skylark-30th-anniversary/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-skylark-family",
+    "name": "Skylark 洋食・芳鄰",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "洋食芳鄰",
+      "芳鄰",
+      "雲雀國際"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://thedinernews.com/chain-restaurant-marketing-trends-skylark-30th-anniversary/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-yokohama",
+    "name": "橫濱牛排",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "橫濱",
+      "雲雀國際"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://thedinernews.com/chain-restaurant-marketing-trends-skylark-30th-anniversary/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-sukesan",
+    "name": "資先生烏龍麵",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "資先生",
+      "雲雀國際"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://thedinernews.com/chain-restaurant-marketing-trends-skylark-30th-anniversary/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-mita-pasta",
+    "name": "米塔義式廚房",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "米塔義式",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-taigaya",
+    "name": "大河屋 燒肉丼 串燒",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "大河屋",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-gktea",
+    "name": "集客人間茶館",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "集客",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-yuncheng",
+    "name": "洋城義大利餐廳",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "洋城",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-yentl",
+    "name": "洋朵義式廚坊",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "洋朵",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-mita-bakery",
+    "name": "米塔手感烘焙",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "米塔烘焙",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-mita-cafe",
+    "name": "Mita Cafe Bistro",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "米塔咖啡",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-qianhetian",
+    "name": "千荷田蔬食百匯",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "千荷田",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-thaished",
+    "name": "泰舍",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-senki",
+    "name": "千喜壽喜燒",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "千喜",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-hamachou",
+    "name": "日本橋浜町酒食処",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "日本橋浜町",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-kimchunhee",
+    "name": "金春喜韓廚",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "金春喜",
+      "米塔集團"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://sites.google.com/view/mita-brand/%E5%93%81%E7%89%8C%E7%B8%BD%E8%A6%BD",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-jyes",
+    "name": "傑昇通信",
+    "category": "生活",
+    "keywords": [
+      "Ocard",
+      "傑昇",
+      "JYES"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://www.jyes.com.tw/en/faq.php/rank/rank/rank/faq.php/rank/rank/rank/rank/rank/rank/rank/faq.php?cid=11",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-bite2eat",
+    "name": "薄多義",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "Bite 2 Eat",
+      "Bite2Eat"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://www.bite2eatpizza.com/blogs/news/%E8%96%84%E5%A4%9A%E7%BE%A9%E6%9C%83%E5%93%A1%E5%88%B6%E5%BA%A6%E6%9B%B4%E6%96%B0",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+  },
+  {
+    "id": "ocard-papago",
+    "name": "趴趴走美食工坊",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "Papagofood",
+      "趴趴走"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://papagofood.com.tw/news_show.php?curPage=205&id=902",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "品牌會員資格及適用門市以 Ocard 為準。"
   }
 ]

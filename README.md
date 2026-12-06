@@ -31,3 +31,6 @@ Android 產出 debug APK（可側載，後續更新可能需要相同簽署金�
 - 94 筆商家與平台。合作品牌各自可搜尋，但部分共用同一會員 APP。資料來源附於目錄；Ocard 歷史案例不保證目前仍有效，邀請頁與會員卡不同。
 - Android 優先啟動套件，否則用 market:// 跳 Google Play，失敗則 HTTPS。iOS 僅可透過已確認 Universal Link 直接開啟商家 APP，否則跳 App Store；不能任意查詢所有已安裝 APP。
 - 目錄每日更新，不需重裝即可同步資料（舊版不支援新商店跳轉欄位）。
+
+## v0.3.1
+Ocard 品牌 63 筆。各品牌來源及集團對照見 assets/merchants.json。入會頁不等於會員卡，未確認可公開直達指定已加入會員卡的深層連結；不可透過猜測 scheme 或私有 API 實現。Android 13+ 使用 IntentSender 加強啟動。iOS 維持無簽署編譯。
