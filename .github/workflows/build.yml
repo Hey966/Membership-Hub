@@ -30,10 +30,24 @@ jobs:
           cd "$RUNNER_TEMP/membership_hub"
           flutter analyze --no-fatal-infos
           flutter test
-      - name: Build APK
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK (retry transient network errors)
         run: |
           cd "$RUNNER_TEMP/membership_hub"
-          flutter build apk --release
+          set -o pipefail
+          for attempt in 1 2 3 4; do
+            if flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/apk-build.log"; then
+              exit 0
+            fi
+            if ! grep -Eqi '429|Too Many Requests|503|502|504|Connection timed out|Read timed out|Connection reset|temporary failure' "$RUNNER_TEMP/apk-build.log"; then
+              exit 1
+            fi
+            if [[ "$attempt" == 4 ]]; then exit 1; fi
+            delay=$((attempt * 60))
+            echo "::warning::Transient dependency server failure; retrying after ${delay}s."
+            sleep "$delay"
+          done
+          exit 1
       - name: Sign APK with persistent private key (if configured)
         id: sign
         env:
