@@ -182,7 +182,7 @@ class _HubHomeState extends State<HubHome> {
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),FilledButton(onPressed:()=>Navigator.pop(ctx,input),child:const Text('加入'))]));
     if(names==null||!mounted)return;
-    final values=names.split(RegExp(r'[\\n\\r,，、；;]+')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).take(200).toSet();
+    final values=names.split(RegExp(r'[\n\r,，、；;]+')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).take(200).toSet();
     final roots=all.where((m)=>m.id=='ocard');
     if(roots.isEmpty){msg('Ocard 入口尚未載入');return;}
     final root=roots.first;
