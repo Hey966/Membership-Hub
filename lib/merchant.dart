@@ -2,14 +2,15 @@ import 'dart:convert';
 
 class Merchant {
   final String id, name, category, androidPackage, iosLink, line, web, source, verifiedAt, lineSource, iosStore, provider, note;
-  final List<String> keywords;
+  final List<String> keywords, ocardCardNames;
   const Merchant({required this.id, required this.name, required this.category,
-    this.keywords = const [], this.androidPackage = '', this.iosLink = '',
+    this.keywords = const [], this.ocardCardNames = const [], this.androidPackage = '', this.iosLink = '',
     this.line = '', this.web = '', this.source = '', this.verifiedAt = '', this.lineSource = '', this.iosStore = '', this.provider = '', this.note = ''});
   factory Merchant.fromJson(Map<String, dynamic> j) {
     String s(String k) => (j[k] as String? ?? '').trim();
     final m = Merchant(id:s('id'), name:s('name'), category:s('category'),
       keywords:(j['keywords'] as List? ?? []).cast<String>(),
+      ocardCardNames:(j['ocardCardNames'] as List? ?? []).cast<String>(),
       androidPackage:s('androidPackage'), iosLink:s('iosLink'), line:s('line'),
       web:s('web'), source:s('source'), verifiedAt:s('verifiedAt'), lineSource:s('lineSource'), iosStore:s('iosStore'), provider:s('provider'), note:s('note'));
     if (m.id.isEmpty || m.name.isEmpty || m.category.isEmpty ||
@@ -21,7 +22,7 @@ class Merchant {
     }
     return m;
   }
-  Map<String,dynamic> toJson()=>{'id':id,'name':name,'category':category,'keywords':keywords,
+  Map<String,dynamic> toJson()=>{'id':id,'name':name,'category':category,'keywords':keywords,'ocardCardNames':ocardCardNames,
     'androidPackage':androidPackage,'iosLink':iosLink,'line':line,'web':web,'source':source,
     'verifiedAt':verifiedAt,'lineSource':lineSource,'iosStore':iosStore,'provider':provider,'note':note};
   static bool validHttps(String v) {
@@ -40,6 +41,10 @@ class Merchant {
     return validHttps(value)&&u!=null&&u.host=='apps.apple.com'&&RegExp(r'/id\d+$').hasMatch(u.path);
   }
   String get androidStore=>androidPackage.isEmpty?'':'https://play.google.com/store/apps/details?id=$androidPackage&gl=TW';
+  bool get supportsOcardNavigation=>provider=='Ocard'&&id!='ocard'&&androidPackage=='com.ocard';
+  List<String> get navigationNames=>supportsOcardNavigation
+    ? <String>{...ocardCardNames,name}.map((s)=>s.trim()).where((s)=>s.isNotEmpty&&s.length<=100).take(8).toList()
+    : const <String>[];
   bool get hasApp=>androidPackage.isNotEmpty||iosLink.isNotEmpty||iosStore.isNotEmpty;
   String get kinds=>[if(hasApp)(provider.isNotEmpty&&provider!='LINE'?provider:'APP'),if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
   static String normalize(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s\-_/・]+'),'');

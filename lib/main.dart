@@ -35,8 +35,8 @@ class _HubHomeState extends State<HubHome> {
   Map<String,int> counts={};
   String query='',category='全部',status='載入中';
   int tab=0;
-  bool ready=false,busy=false,checkingUpdate=false;
-  String installedVersion='0.3.8';
+  bool ready=false,busy=false,checkingUpdate=false,permissionSetupOpen=false;
+  String installedVersion='1.0.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -46,7 +46,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='0.3.8'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.0.0'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -55,8 +55,32 @@ class _HubHomeState extends State<HubHome> {
       setState((){prefs=p;catalog=c;custom=mine;counts=usage;favorites=(p.getStringList('favorites')??[]).toSet();
       status=p.getString('updated')??'內建資料';ready=true;});
       refresh(silent:true);
-      checkUpdate(silent:true);
+      await initialPermissionSetup();
+      if(mounted)checkUpdate(silent:true);
     }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
+  }
+  // The marker records completion of the introduction, not the actual OS grant.
+  // Never version the marker: an ordinary signed update preserves it.
+  Future<void> initialPermissionSetup() async {
+    if(!Platform.isAndroid||prefs==null||prefs!.getBool('permissionsIntroCompleted')==true)return;
+    try{
+      final nav=await channel.invokeMethod<bool>('ocardNavigationReady')??false;
+      final install=await UpdateService.canInstall();
+      if(!mounted)return;
+      if(nav&&install){
+        await prefs!.setBool('permissionsIntroCompleted',true);
+        return;
+      }
+      await showPermissionSetup(firstLaunch:true);
+    }catch(_){/* Permissions remain optional; access is still available in Settings. */}
+  }
+  Future<void> showPermissionSetup({bool firstLaunch=false}) async {
+    if(!Platform.isAndroid||!mounted||permissionSetupOpen)return;
+    permissionSetupOpen=true;
+    try{
+      await Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>const _PermissionSetup()));
+      if(firstLaunch)await prefs?.setBool('permissionsIntroCompleted',true);
+    }finally{permissionSetupOpen=false;}
   }
   Future<void> checkUpdate({bool silent=false}) async {
     if(checkingUpdate)return;
@@ -124,7 +148,7 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','0.3.8');
+      await p.setString('catalogBuild','1.0.0');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
@@ -167,25 +191,19 @@ class _HubHomeState extends State<HubHome> {
     }
     return false;
   }
-  static const pilotOcardIds={'ocard-relight','ocard-beingtop','ocard-skylark'};
   Future<bool> navigateOcard(Merchant m) async {
-    if(!Platform.isAndroid||!pilotOcardIds.contains(m.id))return false;
+    if(!Platform.isAndroid||!m.supportsOcardNavigation||m.navigationNames.isEmpty)return false;
     try{
-      final result=await channel.invokeMethod<String>('openOcardCard',m.id);
+      final result=await channel.invokeMethod<String>('openOcardCard',m.navigationNames);
       if(result=='started'){await opened(m);return true;}
       if(result=='permission'||result=='gesture_permission'){
-        if(!mounted)return true;
-        final choice=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
-          title:const Text('Ocard 會員卡自動跳轉（測試）'),
-          content:Text((result=='gesture_permission'?'服務已開啟，但手勢能力未生效。請先關閉服務再重新啟用。\n\n':'')+'需由你手動啟用 Membership Hub 的無障礙服務。僅在點擊三個測試品牌後操作 Ocard，最多 18 秒，不儲存或傳輸會員條碼、點數或帳密。Android 系統的無障礙授權本身具有較高權限，可隨時關閉。設定後返回，再點一次品牌。'),
-          actions:[TextButton(onPressed:()=>Navigator.pop(ctx,'cancel'),child:const Text('取消')),
-            TextButton(onPressed:()=>Navigator.pop(ctx,'manual'),child:const Text('只開啟 Ocard')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,'settings'),child:const Text('前往設定'))]));
-        if(choice=='settings')await channel.invokeMethod<bool>('openAccessibilitySettings');
-        if(choice=='manual'){if(await appOrStore(m))await opened(m);}
-        return true;
+        // A revoked/temporarily unavailable permission must not trigger repeated
+        // onboarding or settings jumps. Allow manual use instead.
+        final launched=await appOrStore(m);
+        if(launched)await opened(m);
+        if(mounted)msg('自動跳轉權限未生效，可在設定開啟；已改用一般入口');
+        return launched;
       }
-      // Not installed: preserve standard store fallback.
       return false;
     }catch(_){return false;}
   }
@@ -227,7 +245,7 @@ class _HubHomeState extends State<HubHome> {
       for(final name in values){
         if(all.any((m)=>Merchant.normalize(m.name)==Merchant.normalize(name)&&m.provider=='Ocard'))continue;
         custom.add(Merchant(id:'local-ocard-$stamp-$count',name:name,category:'我的 Ocard',keywords:const ['Ocard'],
-          androidPackage:root.androidPackage,iosStore:root.iosStore,provider:'Ocard',note:'使用者自行新增；尚未驗證品牌專屬入口。'));
+          androidPackage:root.androidPackage,iosStore:root.iosStore,provider:'Ocard',ocardCardNames:[name],note:'使用者自行新增；以會員卡名稱搜尋。'));
         count++;
       }
     });
@@ -245,8 +263,9 @@ class _HubHomeState extends State<HubHome> {
       if(m.verifiedAt.isNotEmpty)Text('資料查證：'+m.verifiedAt),
       const SizedBox(height:12),
       if(m.note.isNotEmpty)Text(m.note),
-      if(m.provider=='Ocard')Text(Platform.isAndroid&&pilotOcardIds.contains(m.id)?'Android 會員卡自動跳轉測試；需手動授權。':'Ocard 平台入口；尚無已驗證的指定會員卡深層連結。'),
-      if(Platform.isAndroid&&pilotOcardIds.contains(m.id))FilledButton(onPressed:()=>navigateOcard(m),child:const Text('直接進入會員卡（測試）')),
+      if(m.provider=='Ocard')Text(Platform.isAndroid&&m.supportsOcardNavigation?'自動開啟已加入的會員卡；未加入或名稱不符時停止。':'Ocard 平台入口；iOS 暫不支援跨 APP 自動導航。'),
+      if(m.supportsOcardNavigation&&m.ocardCardNames.isNotEmpty)Text('對應會員卡：'+m.ocardCardNames.first),
+      if(Platform.isAndroid&&m.supportsOcardNavigation)FilledButton(onPressed:(){Navigator.pop(ctx);openMerchant(m);},child:const Text('直接進入會員卡')),
       if(m.provider=='Ocard'&&m.id!='ocard')OutlinedButton(onPressed:()=>searchOcard(m.name),child:const Text('複製品牌名稱並開啟 Ocard')),
       if(m.hasApp)OutlinedButton(onPressed:() async {if(await appOrStore(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 或下載入口');}},child:Text(m.provider=='Ocard'?'開啟 Ocard APP / 下載':'開啟商家 APP / 下載')),
       if(m.line.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.line)){await opened(m);}else{msg('無法開啟 LINE');}},child:const Text('LINE 會員／官方帳號')),
@@ -275,7 +294,7 @@ class _HubHomeState extends State<HubHome> {
       if(!form.currentState!.validate())return;
       try{
         final m=Merchant.fromJson({'id':existing?.id??'local-'+DateTime.now().microsecondsSinceEpoch.toString(),'name':name,'category':cat,
-        'keywords':keys.split(RegExp('[,，]')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),'androidPackage':pkg,'iosLink':ios,'iosStore':iosStore,'line':line,'web':web,'provider':existing?.provider??'','note':existing?.note??''});
+        'keywords':keys.split(RegExp('[,，]')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),'androidPackage':pkg,'iosLink':ios,'iosStore':iosStore,'line':line,'web':web,'provider':existing?.provider??'','note':existing?.note??'','ocardCardNames':existing?.supportsOcardNavigation==true?[name]:<String>[]});
         Navigator.pop(ctx,m);
       }catch(_){msg('請確認套件名稱與 HTTPS 入口格式');}
     },child:const Text('儲存'))]));
@@ -307,7 +326,7 @@ class _HubHomeState extends State<HubHome> {
           try{final info=await channel.invokeMethod<String>('ocardNavigationDiagnostic')??'尚無結果';if(!mounted)return;
           await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Ocard 跳轉診斷'),content:Text(info),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('關閉'))]));}catch(_){msg('無法取得診斷資訊');}
         }),
-        if(Platform.isAndroid)ListTile(title:const Text('Ocard 自動跳轉權限（測試）'),subtitle:const Text('只支援睿亮、冰塔、雲雀國際'),onTap:() async {try{await channel.invokeMethod<bool>('openAccessibilitySettings');}catch(_){msg('無法開啟設定');}}),
+        if(Platform.isAndroid)ListTile(leading:const Icon(Icons.security),title:const Text('權限管理'),subtitle:const Text('Ocard 自動跳轉與 APP 更新安裝'),onTap:()=>showPermissionSetup()),
         const ListTile(title:Text('資料隱私'),subtitle:Text('收藏與自訂入口僅儲存在本機，不需登入。')),
         ListTile(leading:const Icon(Icons.system_update),title:Text('檢查 APP 更新 · v$installedVersion'),subtitle:Text(checkingUpdate?'檢查中':'Android / iOS 同步版本'),onTap:checkingUpdate?null:()=>checkUpdate()),
         const ListTile(title:Text('跳轉限制'),subtitle:Text('Android 優先開啟 APP，失敗後前往 Google Play。iOS 優先使用已確認的 Universal Link，否則前往 App Store。')),
@@ -328,6 +347,62 @@ class _HubHomeState extends State<HubHome> {
   }
 }
 
+class _PermissionSetup extends StatefulWidget {
+  const _PermissionSetup();
+  @override State<_PermissionSetup> createState()=>_PermissionSetupState();
+}
+class _PermissionSetupState extends State<_PermissionSetup> with WidgetsBindingObserver {
+  static const channel=MethodChannel('membership_hub/launcher');
+  bool nav=false,install=false,loading=true;
+  @override void initState(){
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    refreshPermissions();
+  }
+  @override void dispose(){
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+  @override void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.resumed)refreshPermissions();
+  }
+  Future<void> refreshPermissions() async {
+    bool n=false,i=false;
+    try{n=await channel.invokeMethod<bool>('ocardNavigationReady')??false;}catch(_){}
+    try{i=await UpdateService.canInstall();}catch(_){}
+    if(mounted)setState((){nav=n;install=i;loading=false;});
+  }
+  Future<void> openSetting(bool navigation) async {
+    try{
+      if(navigation){
+        await channel.invokeMethod<bool>('openAccessibilitySettings');
+      }else{
+        await UpdateService.requestPermission();
+      }
+    }catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('無法開啟系統設定，請手動設定')));
+    }
+  }
+  Widget permissionTile({required String title,required String description,required bool granted,required bool navigation})=>Card(child:Padding(
+    padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Icon(granted?Icons.check_circle:Icons.info_outline,color:granted?Colors.green:null),const SizedBox(width:8),Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium))]),
+      const SizedBox(height:8),Text(description),const SizedBox(height:8),
+      Text(loading?'確認中…':granted?'已授權':'尚未授權'),
+      if(!loading&&!granted)Align(alignment:Alignment.centerRight,child:OutlinedButton(onPressed:()=>openSetting(navigation),child:const Text('前往設定')))
+    ])));
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('權限設定'),actions:[IconButton(tooltip:'重新檢查權限',onPressed:refreshPermissions,icon:const Icon(Icons.refresh))]),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
+      Text('開始使用 Membership Hub',style:Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height:8),const Text('以下權限均為選用。正常覆蓋更新通常會保留權限，不必每次重新開啟。若系統撤銷，可在此重新授權。'),
+      const SizedBox(height:12),
+      permissionTile(title:'Ocard 自動跳轉',description:'需要無障礙服務及手勢能力。僅在你選擇 Ocard 商家後操作 Ocard，18 秒內停止。不蒐集、儲存或傳輸帳密、點數、條碼及畫面。無障礙屬高權限，可隨時關閉。',granted:nav,navigation:true),
+      permissionTile(title:'APP 自動更新安裝',description:'允許 Membership Hub 安裝經驗證的新版 APK。每次安裝仍由 Android 顯示確認，不會自行安裝。',granted:install,navigation:false),
+      const SizedBox(height:12),
+      FilledButton(onPressed:loading?null:()=>Navigator.pop(context),child:Text(nav&&install?'完成':'先開始使用')),
+      if(!nav||!install)const Text('不授權也能使用搜尋、收藏及一般跳轉。',textAlign:TextAlign.center)
+    ])));
+}
 class _UpdateProgress extends StatefulWidget {
   final ReleaseInfo release;
   const _UpdateProgress({required this.release});

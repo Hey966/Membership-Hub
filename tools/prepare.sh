@@ -30,7 +30,7 @@ ET.SubElement(intent_filter,'action',{f'{{{ns}}}name':'android.accessibilityserv
 ET.SubElement(service,'meta-data',{f'{{{ns}}}name':'android.accessibilityservice',f'{{{ns}}}resource':'@xml/ocard_navigation'})
 values=target/'android/app/src/main/res/values'
 values.mkdir(parents=True,exist_ok=True)
-(values/'ocard_navigation_strings.xml').write_text('<resources><string name="ocard_navigation_description">僅在手動點選測試品牌後，協助進入 Ocard 會員卡。最多 18 秒，不儲存或傳輸畫面、帳密、點數及條碼。</string></resources>',encoding='utf-8')
+(values/'ocard_navigation_strings.xml').write_text('<resources><string name="ocard_navigation_description">僅在手動點選 Ocard 商家後，協助進入 Ocard 會員卡。最多 18 秒，不儲存或傳輸畫面、帳密、點數及條碼。</string></resources>',encoding='utf-8')
 
 provider=ET.SubElement(app,'provider',{f'{{{ns}}}name':'androidx.core.content.FileProvider',f'{{{ns}}}authorities':'\u0024{applicationId}.updates',f'{{{ns}}}exported':'false',f'{{{ns}}}grantUriPermissions':'true'})
 ET.SubElement(provider,'meta-data',{f'{{{ns}}}name':'android.support.FILE_PROVIDER_PATHS',f'{{{ns}}}resource':'@xml/update_paths'})

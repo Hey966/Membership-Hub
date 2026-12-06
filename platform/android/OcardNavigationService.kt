@@ -15,18 +15,13 @@ import java.util.ArrayDeque
 import java.util.Locale
 
 /**
- * Opt-in pilot: navigates to a card only after a user taps one of three
- * supported brands in Membership Hub. No screenshots, persistence, networking,
+ * Opt-in navigation: operates only after a user selects an Ocard member
+ * in Membership Hub. No screenshots, persistence, networking,
  * barcode extraction, credential entry, payment, enrollment or redemption.
  */
 class OcardNavigationService : AccessibilityService() {
     companion object {
         const val PACKAGE = "com.ocard"
-        private val targets = mapOf(
-            "ocard-relight" to listOf("睿亮手機配件"),
-            "ocard-beingtop" to listOf("冰塔・BeingTop 職人雪花冰", "冰塔 BeingTop 職人雪花冰", "冰塔", "BeingTop"),
-            "ocard-skylark" to listOf("雲雀國際")
-        )
         private var instance: OcardNavigationService? = null
         private var lastStatus = "尚未執行"
         fun diagnostic(): String {
@@ -39,11 +34,13 @@ class OcardNavigationService : AccessibilityService() {
             return service.serviceInfo.capabilities and android.accessibilityservice.AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0
         }
         fun connected(): Boolean = instance != null
-        fun supports(id: String): Boolean = targets.containsKey(id)
-        fun begin(id: String): Boolean {
-            val names = targets[id] ?: return false
+        fun validNames(values: List<String>): Boolean =
+            values.isNotEmpty() && values.size <= 8 &&
+                values.all { it.isNotBlank() && it.length <= 100 && it.none { c -> c.isISOControl() } }
+        fun begin(values: List<String>): Boolean {
+            if (!validNames(values)) return false
             val service = instance ?: return false
-            service.startRequest(names)
+            service.startRequest(values.map { it.trim() }.distinct())
             return true
         }
         fun cancel() { instance?.stopRequest() }

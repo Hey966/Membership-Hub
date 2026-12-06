@@ -18,7 +18,7 @@ class MainActivity: FlutterActivity() {
                 result.success(OcardNavigationService.diagnostic()); return@setMethodCallHandler
             }
             if (call.method == "ocardNavigationReady") {
-                result.success(OcardNavigationService.connected()); return@setMethodCallHandler
+                result.success(OcardNavigationService.connected() && OcardNavigationService.gesturesReady()); return@setMethodCallHandler
             }
             if (call.method == "openAccessibilitySettings") {
                 try {
@@ -28,8 +28,9 @@ class MainActivity: FlutterActivity() {
                 return@setMethodCallHandler
             }
             if (call.method == "openOcardCard") {
-                val id = call.arguments as? String
-                if (id == null || !OcardNavigationService.supports(id)) {
+                val raw = call.arguments as? List<*>
+                val names = raw?.filterIsInstance<String>() ?: emptyList()
+                if (raw == null || names.size != raw.size || !OcardNavigationService.validNames(names)) {
                     result.success("unsupported"); return@setMethodCallHandler
                 }
                 if (!OcardNavigationService.connected()) {
@@ -41,7 +42,7 @@ class MainActivity: FlutterActivity() {
                 val pkg = OcardNavigationService.PACKAGE
                 try {
                     // Arm the bounded request before launching, and cancel if launch fails.
-                    if (!OcardNavigationService.begin(id)) {
+                    if (!OcardNavigationService.begin(names)) {
                         result.success("permission"); return@setMethodCallHandler
                     }
                     var launched = false

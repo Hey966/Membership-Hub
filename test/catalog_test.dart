@@ -4,8 +4,8 @@ import 'package:membership_hub/merchant.dart';
 void main(){
   test('bundled catalog is valid and includes diverse providers',(){
     final rows=Merchant.decode(File('assets/merchants.json').readAsStringSync());
-    expect(rows.length,138);
-    expect(rows.where((m)=>m.provider=='Ocard').length,equals(76));
+    expect(rows.length,141);
+    expect(rows.where((m)=>m.provider=='Ocard').length,equals(79));
     expect(rows.where((m)=>m.line.isNotEmpty).length,greaterThan(5));
     expect(rows.where((m)=>m.androidPackage.isNotEmpty).every((m)=>m.iosStore.isNotEmpty),true);
     expect(rows.firstWhere((m)=>m.id=='familymart').androidStore,contains('grasea.familife'));
@@ -15,6 +15,18 @@ void main(){
     expect(rows.firstWhere((m)=>m.id=='ocard-relight').matches('睿亮'),true);
     expect(rows.firstWhere((m)=>m.id=='ocard-beingtop').matches('冰塔'),true);
     expect(rows.firstWhere((m)=>m.id=='ocard-yakiniku').matches('燒肉LIKE'),true);
+  });
+  test('all Ocard brands and locally imported members have navigation targets',(){
+    final rows=Merchant.decode(File('assets/merchants.json').readAsStringSync());
+    final ocard=rows.where((m)=>m.provider=='Ocard'&&m.id!='ocard');
+    expect(ocard.every((m)=>m.supportsOcardNavigation&&m.navigationNames.isNotEmpty),true);
+    expect(rows.firstWhere((m)=>m.id=='ocard').supportsOcardNavigation,false);
+    expect(rows.firstWhere((m)=>m.id=='ocard-syabu').navigationNames.first,'雲雀國際');
+    expect(rows.firstWhere((m)=>m.id=='ocard-relight').navigationNames,contains('睿亮手機配件'));
+    final custom=Merchant.fromJson({'id':'local-ocard-example','name':'自訂品牌','category':'我的 Ocard','provider':'Ocard','androidPackage':'com.ocard'});
+    expect(custom.navigationNames,['自訂品牌']);
+    expect(Merchant.fromJson(custom.toJson()).navigationNames,['自訂品牌']);
+    expect(rows.firstWhere((m)=>m.id=='familymart').navigationNames,isEmpty);
   });
   test('reject invalid App Store URL',(){
     expect(()=>Merchant.fromJson({'id':'a','name':'test','category':'生活','iosStore':'https://example.org/id123'}),throwsFormatException);

@@ -827,7 +827,10 @@
     "source": "https://ocard.co/W/x3yD0Z?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/x3yD0Z?m=invite_page"
+    "web": "https://ocard.co/W/x3yD0Z?m=invite_page",
+    "ocardCardNames": [
+      "典華餐飲品牌"
+    ]
   },
   {
     "id": "ocard-ding",
@@ -841,7 +844,12 @@
     "source": "https://ocard.co/W/myoDQl?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/myoDQl?m=invite_page"
+    "web": "https://ocard.co/W/myoDQl?m=invite_page",
+    "ocardCardNames": [
+      "鼎珍旺餐飲集團",
+      "藏王 / 鼎珍旺餐飲集團",
+      "藏王"
+    ]
   },
   {
     "id": "ocard-liangban",
@@ -855,7 +863,10 @@
     "source": "https://ocard.co/W/lqvp9Z?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/lqvp9Z?m=invite_page"
+    "web": "https://ocard.co/W/lqvp9Z?m=invite_page",
+    "ocardCardNames": [
+      "兩班家韓式餐飲集團"
+    ]
   },
   {
     "id": "ocard-huiye",
@@ -869,7 +880,10 @@
     "source": "https://ocard.co/W/ZAL63l?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/ZAL63l?m=invite_page"
+    "web": "https://ocard.co/W/ZAL63l?m=invite_page",
+    "ocardCardNames": [
+      "輝葉餐飲"
+    ]
   },
   {
     "id": "ocard-poki",
@@ -883,7 +897,10 @@
     "source": "https://ocard.co/W/lbnG7l?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/lbnG7l?m=invite_page"
+    "web": "https://ocard.co/W/lbnG7l?m=invite_page",
+    "ocardCardNames": [
+      "波記餐飲"
+    ]
   },
   {
     "id": "ocard-alpha",
@@ -897,7 +914,10 @@
     "source": "https://ocard.co/W/KmVJ7m?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/KmVJ7m?m=invite_page"
+    "web": "https://ocard.co/W/KmVJ7m?m=invite_page",
+    "ocardCardNames": [
+      "阿爾法餐飲集團"
+    ]
   },
   {
     "id": "ocard-otome",
@@ -911,7 +931,10 @@
     "source": "https://ocard.co/W/m633Wx?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/m633Wx?m=invite_page"
+    "web": "https://ocard.co/W/m633Wx?m=invite_page",
+    "ocardCardNames": [
+      "OTOME café"
+    ]
   },
   {
     "id": "ocard-aoba",
@@ -925,7 +948,10 @@
     "source": "https://ocard.co/W/m6d72l?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/m6d72l?m=invite_page"
+    "web": "https://ocard.co/W/m6d72l?m=invite_page",
+    "ocardCardNames": [
+      "青葉台灣料理"
+    ]
   },
   {
     "id": "ocard-wo",
@@ -939,7 +965,10 @@
     "source": "https://ocard.co/W/x0arEl?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/x0arEl?m=invite_page"
+    "web": "https://ocard.co/W/x0arEl?m=invite_page",
+    "ocardCardNames": [
+      "我就厲害"
+    ]
   },
   {
     "id": "ocard-crazy",
@@ -953,7 +982,10 @@
     "source": "https://ocard.co/W/lzR6Xl?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/lzR6Xl?m=invite_page"
+    "web": "https://ocard.co/W/lzR6Xl?m=invite_page",
+    "ocardCardNames": [
+      "瘋狂餐飲集團"
+    ]
   },
   {
     "id": "ocard-abon",
@@ -967,7 +999,10 @@
     "source": "https://ocard.co/W/mVpO9l?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/mVpO9l?m=invite_page"
+    "web": "https://ocard.co/W/mVpO9l?m=invite_page",
+    "ocardCardNames": [
+      "阿本家"
+    ]
   },
   {
     "id": "ocard-heyi",
@@ -981,7 +1016,10 @@
     "source": "https://ocard.co/W/LlNe0x?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/LlNe0x?m=invite_page"
+    "web": "https://ocard.co/W/LlNe0x?m=invite_page",
+    "ocardCardNames": [
+      "和億生活集團"
+    ]
   },
   {
     "id": "ocard-moshang",
@@ -995,7 +1033,10 @@
     "source": "https://ocard.co/W/maY27m?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/maY27m?m=invite_page"
+    "web": "https://ocard.co/W/maY27m?m=invite_page",
+    "ocardCardNames": [
+      "墨賞餐飲集團"
+    ]
   },
   {
     "id": "ocard-law",
@@ -1009,7 +1050,10 @@
     "source": "https://ocard.co/W/mD7OpZ?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/mD7OpZ?m=invite_page"
+    "web": "https://ocard.co/W/mD7OpZ?m=invite_page",
+    "ocardCardNames": [
+      "COFFEE LAW"
+    ]
   },
   {
     "id": "ocard-marais",
@@ -1023,7 +1067,10 @@
     "source": "https://ocard.co/W/Z9RK7m?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/Z9RK7m?m=invite_page"
+    "web": "https://ocard.co/W/Z9RK7m?m=invite_page",
+    "ocardCardNames": [
+      "瑪黑餐飲"
+    ]
   },
   {
     "id": "ocard-alife",
@@ -1037,7 +1084,10 @@
     "source": "https://ocard.co/W/xP7eDm?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/xP7eDm?m=invite_page"
+    "web": "https://ocard.co/W/xP7eDm?m=invite_page",
+    "ocardCardNames": [
+      "Alife"
+    ]
   },
   {
     "id": "ocard-blike",
@@ -1051,7 +1101,10 @@
     "source": "https://ocard.co/W/lLbP0m?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/lLbP0m?m=invite_page"
+    "web": "https://ocard.co/W/lLbP0m?m=invite_page",
+    "ocardCardNames": [
+      "BLIKE"
+    ]
   },
   {
     "id": "ocard-enrich",
@@ -1065,7 +1118,10 @@
     "source": "https://ocard.co/W/ZGyrex?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/ZGyrex?m=invite_page"
+    "web": "https://ocard.co/W/ZGyrex?m=invite_page",
+    "ocardCardNames": [
+      "Enrich"
+    ]
   },
   {
     "id": "ocard-risata",
@@ -1079,7 +1135,10 @@
     "source": "https://ocard.co/W/mkyBGl?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/mkyBGl?m=invite_page"
+    "web": "https://ocard.co/W/mkyBGl?m=invite_page",
+    "ocardCardNames": [
+      "瑞莎塔 Risata"
+    ]
   },
   {
     "id": "ocard-mita",
@@ -1093,7 +1152,10 @@
     "source": "https://ocard.co/W/KmVGDx?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/KmVGDx?m=invite_page"
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "ocardCardNames": [
+      "米塔集團"
+    ]
   },
   {
     "id": "ocard-ichiban",
@@ -1107,7 +1169,10 @@
     "source": "https://ocard.co/W/lQzzzZ?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/lQzzzZ?m=invite_page"
+    "web": "https://ocard.co/W/lQzzzZ?m=invite_page",
+    "ocardCardNames": [
+      "一級棒讚餐飲集團"
+    ]
   },
   {
     "id": "ocard-yakiniku",
@@ -1121,7 +1186,10 @@
     "source": "https://ocard.co/W/xv0VyZ?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/xv0VyZ?m=invite_page"
+    "web": "https://ocard.co/W/xv0VyZ?m=invite_page",
+    "ocardCardNames": [
+      "燒肉LIKE"
+    ]
   },
   {
     "id": "ocard-shin",
@@ -1135,7 +1203,10 @@
     "source": "https://ocard.co/W/mpG4qZ?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/mpG4qZ?m=invite_page"
+    "web": "https://ocard.co/W/mpG4qZ?m=invite_page",
+    "ocardCardNames": [
+      "欣欣坊系列餐飲"
+    ]
   },
   {
     "id": "ocard-8ice",
@@ -1149,7 +1220,10 @@
     "source": "https://ocard.co/W/Z4QoOm?m=invite_page",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "web": "https://ocard.co/W/Z4QoOm?m=invite_page"
+    "web": "https://ocard.co/W/Z4QoOm?m=invite_page",
+    "ocardCardNames": [
+      "8%ice"
+    ]
   },
   {
     "id": "ocard-jhujian",
@@ -1163,7 +1237,10 @@
     "source": "https://blog.ocard.co/clients/jhujian/",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。",
+    "ocardCardNames": [
+      "築間餐飲集團"
+    ]
   },
   {
     "id": "ocard-kanpai",
@@ -1177,7 +1254,12 @@
     "source": "https://blog.ocard.co/knowhow/what-is-ocard/",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。",
+    "ocardCardNames": [
+      "乾杯集團 KANPAI GO! CLUB",
+      "乾杯集團",
+      "KANPAI GO! CLUB"
+    ]
   },
   {
     "id": "ocard-hutong",
@@ -1193,7 +1275,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "note": "橘焱胡同集團會員；適用門市以 Ocard 為準。",
-    "web": "https://ocard.co/W/pm1PBZ?m=invite_page"
+    "web": "https://ocard.co/W/pm1PBZ?m=invite_page",
+    "ocardCardNames": [
+      "橘焱胡同",
+      "胡同燒肉"
+    ]
   },
   {
     "id": "ocard-toriki",
@@ -1209,7 +1295,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "note": "橘焱胡同集團會員；適用門市以 Ocard 為準。",
-    "web": "https://ocard.co/W/pm1PBZ?m=invite_page"
+    "web": "https://ocard.co/W/pm1PBZ?m=invite_page",
+    "ocardCardNames": [
+      "橘焱胡同",
+      "台北鳥喜"
+    ]
   },
   {
     "id": "ocard-ichigen",
@@ -1225,7 +1315,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "note": "橘焱胡同集團會員；適用門市以 Ocard 為準。",
-    "web": "https://ocard.co/W/pm1PBZ?m=invite_page"
+    "web": "https://ocard.co/W/pm1PBZ?m=invite_page",
+    "ocardCardNames": [
+      "橘焱胡同",
+      "一幻拉麵"
+    ]
   },
   {
     "id": "ocard-grandmayfull",
@@ -1239,7 +1333,10 @@
     "source": "https://blog.ocard.co/knowhow/what-is-ocard/",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。",
+    "ocardCardNames": [
+      "台北美福大飯店"
+    ]
   },
   {
     "id": "ocard-greedy",
@@ -1253,7 +1350,10 @@
     "source": "https://blog.ocard.co/clients/greedy-beagle/",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。",
+    "ocardCardNames": [
+      "貪吃狗甜點"
+    ]
   },
   {
     "id": "decathlon",
@@ -1367,7 +1467,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/mywgel?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "匠屋燒肉"
+    ]
   },
   {
     "id": "ocard-tkk",
@@ -1385,7 +1488,12 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/x0a2jl?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "頂呱呱集團 KWA KWA CLUB",
+      "頂呱呱集團",
+      "KWA KWA CLUB"
+    ]
   },
   {
     "id": "ocard-success-steak",
@@ -1400,7 +1508,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/mV1vAZ?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "成功牛排"
+    ]
   },
   {
     "id": "ocard-kingping",
@@ -1416,7 +1527,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/lzKpKZ?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "京星餐飲事業群"
+    ]
   },
   {
     "id": "ocard-zhanlu",
@@ -1433,7 +1547,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/lz1pXx?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "湛盧咖啡"
+    ]
   },
   {
     "id": "ocard-jiuding",
@@ -1448,7 +1565,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/led2Qx?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "九鼎鍋"
+    ]
   },
   {
     "id": "ocard-cong",
@@ -1465,7 +1585,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/ldGgYx?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "CONG CAPHE TW"
+    ]
   },
   {
     "id": "ocard-meatboss",
@@ -1481,7 +1604,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/ldpEVl?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "肉老大頂級肉品涮涮鍋"
+    ]
   },
   {
     "id": "ocard-skylark",
@@ -1498,7 +1624,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "雲雀國際"
+    ]
   },
   {
     "id": "ocard-sarabeth",
@@ -1515,7 +1644,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/6ZAvRm?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "Sarabeth's Taiwan"
+    ]
   },
   {
     "id": "ocard-kitsuen",
@@ -1532,7 +1664,10 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/pm1PBZ?m=invite_page",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "橘焱胡同"
+    ]
   },
   {
     "id": "ocard-grazie",
@@ -1550,7 +1685,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
-    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "雲雀國際",
+      "義式屋古拉爵"
+    ]
   },
   {
     "id": "ocard-syabu",
@@ -1568,7 +1707,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
-    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "雲雀國際",
+      "涮乃葉"
+    ]
   },
   {
     "id": "ocard-skylark-family",
@@ -1586,7 +1729,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
-    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "雲雀國際",
+      "Skylark 洋食・芳鄰"
+    ]
   },
   {
     "id": "ocard-yokohama",
@@ -1603,7 +1750,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
-    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "雲雀國際",
+      "橫濱牛排"
+    ]
   },
   {
     "id": "ocard-sukesan",
@@ -1620,7 +1771,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/Mlqw5m?m=invite_page",
-    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「雲雀國際」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "雲雀國際",
+      "資先生烏龍麵"
+    ]
   },
   {
     "id": "ocard-mita-pasta",
@@ -1637,7 +1792,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "米塔義式廚房"
+    ]
   },
   {
     "id": "ocard-taigaya",
@@ -1654,7 +1813,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "大河屋 燒肉丼 串燒"
+    ]
   },
   {
     "id": "ocard-gktea",
@@ -1671,7 +1834,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "集客人間茶館"
+    ]
   },
   {
     "id": "ocard-yuncheng",
@@ -1688,7 +1855,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "洋城義大利餐廳"
+    ]
   },
   {
     "id": "ocard-yentl",
@@ -1705,7 +1876,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "洋朵義式廚坊"
+    ]
   },
   {
     "id": "ocard-mita-bakery",
@@ -1722,7 +1897,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "米塔手感烘焙"
+    ]
   },
   {
     "id": "ocard-mita-cafe",
@@ -1739,7 +1918,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "Mita Cafe Bistro"
+    ]
   },
   {
     "id": "ocard-qianhetian",
@@ -1756,7 +1939,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "千荷田蔬食百匯"
+    ]
   },
   {
     "id": "ocard-thaished",
@@ -1772,7 +1959,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "泰舍"
+    ]
   },
   {
     "id": "ocard-senki",
@@ -1789,7 +1980,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "千喜壽喜燒"
+    ]
   },
   {
     "id": "ocard-hamachou",
@@ -1806,7 +2001,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "日本橋浜町酒食処"
+    ]
   },
   {
     "id": "ocard-kimchunhee",
@@ -1823,7 +2022,11 @@
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
     "web": "https://ocard.co/W/KmVGDx?m=invite_page",
-    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。"
+    "note": "使用「米塔集團」集團會員卡；實際適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "米塔集團",
+      "金春喜韓廚"
+    ]
   },
   {
     "id": "ocard-jyes",
@@ -1839,7 +2042,10 @@
     "source": "https://www.jyes.com.tw/en/faq.php/rank/rank/rank/faq.php/rank/rank/rank/rank/rank/rank/rank/faq.php?cid=11",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "傑昇通信"
+    ]
   },
   {
     "id": "ocard-bite2eat",
@@ -1855,7 +2061,10 @@
     "source": "https://www.bite2eatpizza.com/blogs/news/%E8%96%84%E5%A4%9A%E7%BE%A9%E6%9C%83%E5%93%A1%E5%88%B6%E5%BA%A6%E6%9B%B4%E6%96%B0",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "薄多義"
+    ]
   },
   {
     "id": "ocard-papago",
@@ -1871,7 +2080,10 @@
     "source": "https://papagofood.com.tw/news_show.php?curPage=205&id=902",
     "verifiedAt": "2026-12-06",
     "provider": "Ocard",
-    "note": "品牌會員資格及適用門市以 Ocard 為準。"
+    "note": "品牌會員資格及適用門市以 Ocard 為準。",
+    "ocardCardNames": [
+      "趴趴走美食工坊"
+    ]
   },
   {
     "id": "ocard-chiyuan",
@@ -1888,7 +2100,10 @@
     "web": "https://ocard.co/W/xrKoMl?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+    "note": "官方品牌入會頁；不等於已加入的會員卡。",
+    "ocardCardNames": [
+      "季緣 CHI YUAN"
+    ]
   },
   {
     "id": "ocard-chan-hotpot",
@@ -1904,7 +2119,10 @@
     "web": "https://ocard.co/W/pm1aOm?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+    "note": "官方品牌入會頁；不等於已加入的會員卡。",
+    "ocardCardNames": [
+      "詹記麻辣火鍋"
+    ]
   },
   {
     "id": "ocard-ruh",
@@ -1921,7 +2139,10 @@
     "web": "https://ocard.co/W/lKdMjZ?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+    "note": "官方品牌入會頁；不等於已加入的會員卡。",
+    "ocardCardNames": [
+      "路人咖啡 RuhCafe"
+    ]
   },
   {
     "id": "ocard-oneone",
@@ -1938,7 +2159,10 @@
     "web": "https://ocard.co/W/mkYvAl?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+    "note": "官方品牌入會頁；不等於已加入的會員卡。",
+    "ocardCardNames": [
+      "ONE&ONE 燒肉"
+    ]
   },
   {
     "id": "ocard-shishen",
@@ -1953,7 +2177,10 @@
     "web": "https://ocard.co/W/m1nzvx?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+    "note": "官方品牌入會頁；不等於已加入的會員卡。",
+    "ocardCardNames": [
+      "十什燒肉"
+    ]
   },
   {
     "id": "ocard-sensen",
@@ -1968,7 +2195,10 @@
     "web": "https://ocard.co/W/0mjJ4m?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方品牌入會頁；不等於已加入的會員卡。"
+    "note": "官方品牌入會頁；不等於已加入的會員卡。",
+    "ocardCardNames": [
+      "森森燒肉"
+    ]
   },
   {
     "id": "ocard-zang-hotpot",
@@ -1986,7 +2216,13 @@
     "web": "https://ocard.co/W/myoDQl?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。",
+    "ocardCardNames": [
+      "鼎珍旺餐飲集團",
+      "藏王 / 鼎珍旺餐飲集團",
+      "藏王",
+      "藏王極上鍋物"
+    ]
   },
   {
     "id": "ocard-zang-yakiniku",
@@ -2004,7 +2240,13 @@
     "web": "https://ocard.co/W/myoDQl?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。",
+    "ocardCardNames": [
+      "鼎珍旺餐飲集團",
+      "藏王 / 鼎珍旺餐飲集團",
+      "藏王",
+      "藏王極上燒肉餐酒館"
+    ]
   },
   {
     "id": "ocard-zang-shokudo",
@@ -2022,7 +2264,13 @@
     "web": "https://ocard.co/W/myoDQl?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。",
+    "ocardCardNames": [
+      "鼎珍旺餐飲集團",
+      "藏王 / 鼎珍旺餐飲集團",
+      "藏王",
+      "藏王日式食堂"
+    ]
   },
   {
     "id": "ocard-zang-sukiyaki",
@@ -2040,7 +2288,13 @@
     "web": "https://ocard.co/W/myoDQl?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。",
+    "ocardCardNames": [
+      "鼎珍旺餐飲集團",
+      "藏王 / 鼎珍旺餐飲集團",
+      "藏王",
+      "藏王極上壽喜燒"
+    ]
   },
   {
     "id": "ocard-broccoli",
@@ -2058,7 +2312,13 @@
     "web": "https://ocard.co/W/myoDQl?m=invite_page",
     "provider": "Ocard",
     "verifiedAt": "2026-12-06",
-    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。"
+    "note": "官方集團會員：鼎珍旺餐飲集團；入會頁不是會員卡。",
+    "ocardCardNames": [
+      "鼎珍旺餐飲集團",
+      "藏王 / 鼎珍旺餐飲集團",
+      "藏王",
+      "Broccoli Beer 韓國餐酒館"
+    ]
   },
   {
     "id": "ocard-relight",
@@ -2074,7 +2334,10 @@
     "iosStore": "https://apps.apple.com/tw/app/id978302973",
     "provider": "Ocard",
     "source": "https://play.google.com/store/apps/details?id=com.ocard",
-    "note": "使用者提供的 Ocard 會員卡畫面確認品牌；未確認公開 Deep Link。"
+    "note": "使用者提供的 Ocard 會員卡畫面確認品牌；未確認公開 Deep Link。",
+    "ocardCardNames": [
+      "睿亮手機配件"
+    ]
   },
   {
     "id": "ocard-beingtop",
@@ -2090,6 +2353,64 @@
     "iosStore": "https://apps.apple.com/tw/app/id978302973",
     "provider": "Ocard",
     "source": "https://play.google.com/store/apps/details?id=com.ocard",
-    "note": "使用者提供的 Ocard 會員卡畫面確認品牌；未確認公開 Deep Link。"
+    "note": "使用者提供的 Ocard 會員卡畫面確認品牌；未確認公開 Deep Link。",
+    "ocardCardNames": [
+      "冰塔・BeingTop 職人雪花冰",
+      "冰塔 BeingTop 職人雪花冰",
+      "冰塔",
+      "BeingTop"
+    ]
+  },
+  {
+    "id": "ocard-naptea",
+    "name": "再睡5分鐘",
+    "category": "飲料",
+    "keywords": [
+      "Ocard",
+      "再睡五分鐘",
+      "NAP TEA"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "provider": "Ocard",
+    "ocardCardNames": [
+      "再睡5分鐘"
+    ],
+    "note": "會員卡名稱依使用者提供的 Ocard 畫面；尚未逐一實機驗證導航。"
+  },
+  {
+    "id": "ocard-beardpapa",
+    "name": "beard papa's 日式泡芙工房",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "beard papa",
+      "泡芙工房",
+      "PAPA CARD"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "provider": "Ocard",
+    "ocardCardNames": [
+      "beard papa's 日式泡芙工房",
+      "beard papa’s 日式泡芙工房"
+    ],
+    "note": "會員卡名稱依使用者提供的 Ocard 畫面；尚未逐一實機驗證導航。"
+  },
+  {
+    "id": "ocard-iga",
+    "name": "井賀鍋物",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard",
+      "井賀"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "provider": "Ocard",
+    "ocardCardNames": [
+      "井賀鍋物"
+    ],
+    "note": "會員卡名稱依使用者提供的 Ocard 畫面；尚未逐一實機驗證導航。"
   }
 ]
