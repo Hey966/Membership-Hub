@@ -37,37 +37,16 @@ class Merchant {
   }
   static bool validAppleStore(String value) {
     final u=Uri.tryParse(value);
-    return validHttps(value)&&u!=null&&u.host=='apps.apple.com'&&RegExp(r'/id\d+[if(hasApp)(provider.isNotEmpty&&provider!='LINE'?provider:'APP'),if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
+    return validHttps(value)&&u!=null&&u.host=='apps.apple.com'&&RegExp(r'/id\d+$').hasMatch(u.path);
+  }
+  String get androidStore=>androidPackage.isEmpty?'':'https://play.google.com/store/apps/details?id=$androidPackage&gl=TW';
+  bool get hasApp=>androidPackage.isNotEmpty||iosLink.isNotEmpty||iosStore.isNotEmpty;
+  String get kinds=>[if(hasApp)(provider.isNotEmpty&&provider!='LINE'?provider:'APP'),if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
   static String normalize(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s\-_/・]+'),'');
   bool matches(String q) {
     final k=normalize(q);
     if(k.isEmpty) return true;
     final words=[name,category,provider,...keywords].map(normalize);
-    return words.any((w)=>w.contains(k) || (k.length>=3 && (w.length-k.length).abs()<=1 && distance(w,k)<=1));
-  }
-  static int distance(String a,String b) {
-    var prev=List<int>.generate(b.length+1,(i)=>i);
-    for(var i=1;i<=a.length;i++){
-      final next=[i];
-      for(var j=1;j<=b.length;j++){
-        final x=prev[j]+1, y=next[j-1]+1,z=prev[j-1]+(a[i-1]==b[j-1]?0:1);
-        next.add([x,y,z].reduce((a,b)=>a<b?a:b));
-      }
-      prev=next;
-    }
-    return prev.last;
-  }
-}
-).hasMatch(u.path);
-  }
-  String get androidStore=>androidPackage.isEmpty?'':'https://play.google.com/store/apps/details?id=$androidPackage&gl=TW';
-  bool get hasApp=>androidPackage.isNotEmpty||iosLink.isNotEmpty||iosStore.isNotEmpty;
-  String get kinds=>[if(androidPackage.isNotEmpty || iosLink.isNotEmpty)'APP',if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
-  static String normalize(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s\-_/・]+'),'');
-  bool matches(String q) {
-    final k=normalize(q);
-    if(k.isEmpty) return true;
-    final words=[name,category,...keywords].map(normalize);
     return words.any((w)=>w.contains(k) || (k.length>=3 && (w.length-k.length).abs()<=1 && distance(w,k)<=1));
   }
   static int distance(String a,String b) {
