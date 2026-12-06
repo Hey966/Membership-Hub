@@ -37,6 +37,17 @@ class MainActivity: FlutterActivity() {
                 } catch (_: Exception) { result.success(false) }
                 return@setMethodCallHandler
             }
+            if (call.method == "openPlayStore") {
+                val pkg = call.arguments as? String
+                if (pkg.isNullOrBlank() || !pkg.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))) {
+                    result.success(false); return@setMethodCallHandler
+                }
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)).setPackage("com.android.vending"))
+                    result.success(true)
+                } catch (_: Exception) { result.success(false) }
+                return@setMethodCallHandler
+            }
             if (call.method != "openPackage") { result.notImplemented(); return@setMethodCallHandler }
             val pkg = call.arguments as? String
             if (pkg.isNullOrBlank() || !pkg.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))) {

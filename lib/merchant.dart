@@ -1,28 +1,29 @@
 import 'dart:convert';
 
 class Merchant {
-  final String id, name, category, androidPackage, iosLink, line, web, source, verifiedAt, lineSource;
+  final String id, name, category, androidPackage, iosLink, line, web, source, verifiedAt, lineSource, iosStore, provider, note;
   final List<String> keywords;
   const Merchant({required this.id, required this.name, required this.category,
     this.keywords = const [], this.androidPackage = '', this.iosLink = '',
-    this.line = '', this.web = '', this.source = '', this.verifiedAt = '', this.lineSource = ''});
+    this.line = '', this.web = '', this.source = '', this.verifiedAt = '', this.lineSource = '', this.iosStore = '', this.provider = '', this.note = ''});
   factory Merchant.fromJson(Map<String, dynamic> j) {
     String s(String k) => (j[k] as String? ?? '').trim();
     final m = Merchant(id:s('id'), name:s('name'), category:s('category'),
       keywords:(j['keywords'] as List? ?? []).cast<String>(),
       androidPackage:s('androidPackage'), iosLink:s('iosLink'), line:s('line'),
-      web:s('web'), source:s('source'), verifiedAt:s('verifiedAt'), lineSource:s('lineSource'));
+      web:s('web'), source:s('source'), verifiedAt:s('verifiedAt'), lineSource:s('lineSource'), iosStore:s('iosStore'), provider:s('provider'), note:s('note'));
     if (m.id.isEmpty || m.name.isEmpty || m.category.isEmpty ||
       (m.androidPackage.isNotEmpty && !RegExp(r'^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$').hasMatch(m.androidPackage)) ||
-      [m.iosLink,m.line,m.web,m.source,m.lineSource].any((v)=>v.isNotEmpty && !validHttps(v)) ||
-      [m.androidPackage,m.iosLink,m.line,m.web].every((v)=>v.isEmpty)) {
+      [m.iosLink,m.line,m.web,m.source,m.lineSource,m.iosStore].any((v)=>v.isNotEmpty && !validHttps(v)) ||
+      (m.iosStore.isNotEmpty && !validAppleStore(m.iosStore)) ||
+      [m.androidPackage,m.iosLink,m.iosStore,m.line,m.web].every((v)=>v.isEmpty)) {
       throw const FormatException('Invalid merchant');
     }
     return m;
   }
   Map<String,dynamic> toJson()=>{'id':id,'name':name,'category':category,'keywords':keywords,
     'androidPackage':androidPackage,'iosLink':iosLink,'line':line,'web':web,'source':source,
-    'verifiedAt':verifiedAt,'lineSource':lineSource};
+    'verifiedAt':verifiedAt,'lineSource':lineSource,'iosStore':iosStore,'provider':provider,'note':note};
   static bool validHttps(String v) {
     final u=Uri.tryParse(v);
     return u!=null && u.scheme=='https' && u.host.isNotEmpty && u.userInfo.isEmpty;
@@ -34,6 +35,33 @@ class Merchant {
     if(rows.map((m)=>m.id).toSet().length!=rows.length) throw const FormatException('Duplicate ID');
     return rows;
   }
+  static bool validAppleStore(String value) {
+    final u=Uri.tryParse(value);
+    return validHttps(value)&&u!=null&&u.host=='apps.apple.com'&&RegExp(r'/id\d+[if(hasApp)(provider.isNotEmpty&&provider!='LINE'?provider:'APP'),if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
+  static String normalize(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s\-_/・]+'),'');
+  bool matches(String q) {
+    final k=normalize(q);
+    if(k.isEmpty) return true;
+    final words=[name,category,provider,...keywords].map(normalize);
+    return words.any((w)=>w.contains(k) || (k.length>=3 && (w.length-k.length).abs()<=1 && distance(w,k)<=1));
+  }
+  static int distance(String a,String b) {
+    var prev=List<int>.generate(b.length+1,(i)=>i);
+    for(var i=1;i<=a.length;i++){
+      final next=[i];
+      for(var j=1;j<=b.length;j++){
+        final x=prev[j]+1, y=next[j-1]+1,z=prev[j-1]+(a[i-1]==b[j-1]?0:1);
+        next.add([x,y,z].reduce((a,b)=>a<b?a:b));
+      }
+      prev=next;
+    }
+    return prev.last;
+  }
+}
+).hasMatch(u.path);
+  }
+  String get androidStore=>androidPackage.isEmpty?'':'https://play.google.com/store/apps/details?id=$androidPackage&gl=TW';
+  bool get hasApp=>androidPackage.isNotEmpty||iosLink.isNotEmpty||iosStore.isNotEmpty;
   String get kinds=>[if(androidPackage.isNotEmpty || iosLink.isNotEmpty)'APP',if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
   static String normalize(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s\-_/・]+'),'');
   bool matches(String q) {

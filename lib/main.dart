@@ -36,7 +36,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false;
-  String installedVersion='0.2.0';
+  String installedVersion='0.3.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -46,7 +46,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null)c=Merchant.decode(saved);}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null){final cached=Merchant.decode(saved);final merged={for(final m in bundled)m.id:m,for(final m in cached)m.id:m};for(final m in bundled){final old=merged[m.id]!;if(old.iosStore.isEmpty&&m.iosStore.isNotEmpty)merged[m.id]=m;}c=merged.values.toList();}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -136,8 +136,28 @@ class _HubHomeState extends State<HubHome> {
     setState(()=>counts[m.id]=(counts[m.id]??0)+1);
     await save();
   }
+  Future<bool> openStore(Merchant m) async {
+    final url=Platform.isAndroid?m.androidStore:m.iosStore;
+    if(url.isEmpty)return false;
+    if(Platform.isAndroid){
+      try{if(await channel.invokeMethod<bool>('openPlayStore',m.androidPackage)==true)return true;}catch(_){}
+    }
+    return openUrl(url);
+  }
+  Future<bool> appOrStore(Merchant m) async {
+    if(await native(m)){
+      if(m.provider=='Ocard')msg('已開啟 Ocard，請在會員卡中選擇品牌');
+      return true;
+    }
+    if(Platform.isIOS&&m.provider=='Ocard'&&m.web.isNotEmpty&&await openUrl(m.web,universal:true))return true;
+    if(await openStore(m)){
+      msg(Platform.isIOS&&m.iosLink.isEmpty?'已開啟 App Store；已安裝時可點「打開」':'無法直接開啟 APP，已前往下載頁面');
+      return true;
+    }
+    return false;
+  }
   Future<void> openMerchant(Merchant m) async {
-    if(await native(m)){await opened(m);return;}
+    if(m.hasApp&&await appOrStore(m)){await opened(m);return;}
     if(m.line.isNotEmpty&&await openUrl(m.line)){msg('已開啟 LINE 入口');await opened(m);return;}
     if(m.web.isNotEmpty&&await openUrl(m.web)){msg('未能開啟 APP，已改用網頁');await opened(m);return;}
     if(!mounted)return;
@@ -154,10 +174,12 @@ class _HubHomeState extends State<HubHome> {
       Text(m.name,style:Theme.of(ctx).textTheme.headlineSmall),Text(m.category+' ・ '+m.kinds),
       if(m.verifiedAt.isNotEmpty)Text('資料查證：'+m.verifiedAt),
       const SizedBox(height:12),
-      if(m.androidPackage.isNotEmpty||m.iosLink.isNotEmpty)OutlinedButton(onPressed:() async {if(await native(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 跳轉');}},child:const Text('開啟商家 APP')),
+      if(m.note.isNotEmpty)Text(m.note),
+      if(m.provider=='Ocard')const Text('目前開啟 Ocard 會員平台，尚不保證直接進入單一品牌會員卡。'),
+      if(m.hasApp)OutlinedButton(onPressed:() async {if(await appOrStore(m)){await opened(m);}else{msg('此裝置沒有可用的 APP 或下載入口');}},child:Text(m.provider=='Ocard'?'開啟 Ocard / 下載':'開啟商家 APP / 下載')),
       if(m.line.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.line)){await opened(m);}else{msg('無法開啟 LINE');}},child:const Text('LINE 會員／官方帳號')),
       if(m.web.isNotEmpty)OutlinedButton(onPressed:() async {if(await openUrl(m.web)){await opened(m);}else{msg('無法開啟網頁');}},child:const Text('官方網頁')),
-      if(Platform.isAndroid&&m.androidPackage.isNotEmpty)OutlinedButton(onPressed:()=>openUrl('https://play.google.com/store/apps/details?id='+m.androidPackage),child:const Text('Google Play')),
+      if((Platform.isAndroid&&m.androidStore.isNotEmpty)||(Platform.isIOS&&m.iosStore.isNotEmpty))OutlinedButton(onPressed:()=>openStore(m),child:Text(Platform.isAndroid?'Google Play 下載頁':'App Store 下載頁')),
       if(m.source.isNotEmpty)TextButton(onPressed:()=>openUrl(m.source),child:const Text('查證來源')),
       if(m.lineSource.isNotEmpty)TextButton(onPressed:()=>openUrl(m.lineSource),child:const Text('LINE 查證來源')),
       if(m.id.startsWith('local-'))TextButton(onPressed:() {Navigator.pop(ctx);edit(m);},child:const Text('編輯自訂商家')),
@@ -166,13 +188,14 @@ class _HubHomeState extends State<HubHome> {
   }
   Future<void> edit([Merchant? existing]) async {
     final form=GlobalKey<FormState>();
-    String name=existing?.name??'',cat=existing?.category??'生活',keys=existing?.keywords.join(',')??'',pkg=existing?.androidPackage??'',ios=existing?.iosLink??'',line=existing?.line??'',web=existing?.web??'';
+    String name=existing?.name??'',cat=existing?.category??'生活',keys=existing?.keywords.join(',')??'',pkg=existing?.androidPackage??'',ios=existing?.iosLink??'',line=existing?.line??'',web=existing?.web??'',iosStore=existing?.iosStore??'';
     final result=await showDialog<Merchant>(context:context,builder:(ctx)=>AlertDialog(title:Text(existing==null?'新增商家':'編輯商家'),content:Form(key:form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextFormField(initialValue:name,decoration:const InputDecoration(labelText:'商家名稱'),onChanged:(v)=>name=v,validator:(v)=>(v??'').trim().isEmpty?'必填':null),
       TextFormField(initialValue:cat,decoration:const InputDecoration(labelText:'分類'),onChanged:(v)=>cat=v,validator:(v)=>(v??'').trim().isEmpty?'必填':null),
       TextFormField(initialValue:keys,decoration:const InputDecoration(labelText:'別名（逗號分隔）'),onChanged:(v)=>keys=v),
       TextFormField(initialValue:pkg,decoration:const InputDecoration(labelText:'Android 套件名稱'),onChanged:(v)=>pkg=v),
       TextFormField(initialValue:ios,decoration:const InputDecoration(labelText:'iOS Universal Link (HTTPS)'),onChanged:(v)=>ios=v),
+      TextFormField(initialValue:iosStore,decoration:const InputDecoration(labelText:'App Store 下載連結 (HTTPS)'),onChanged:(v)=>iosStore=v),
       TextFormField(initialValue:line,decoration:const InputDecoration(labelText:'LINE HTTPS 連結'),onChanged:(v)=>line=v),
       TextFormField(initialValue:web,decoration:const InputDecoration(labelText:'官方 HTTPS 網頁'),onChanged:(v)=>web=v),
       const Text('至少提供一個有效入口，不要填寫個人帳密。'),
@@ -180,7 +203,7 @@ class _HubHomeState extends State<HubHome> {
       if(!form.currentState!.validate())return;
       try{
         final m=Merchant.fromJson({'id':existing?.id??'local-'+DateTime.now().microsecondsSinceEpoch.toString(),'name':name,'category':cat,
-        'keywords':keys.split(RegExp('[,，]')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),'androidPackage':pkg,'iosLink':ios,'line':line,'web':web});
+        'keywords':keys.split(RegExp('[,，]')).map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),'androidPackage':pkg,'iosLink':ios,'iosStore':iosStore,'line':line,'web':web});
         Navigator.pop(ctx,m);
       }catch(_){msg('請確認套件名稱與 HTTPS 入口格式');}
     },child:const Text('儲存'))]));
@@ -209,7 +232,7 @@ class _HubHomeState extends State<HubHome> {
         ListTile(title:const Text('新增自訂會員'),onTap:()=>edit()),
         const ListTile(title:Text('資料隱私'),subtitle:Text('收藏與自訂入口僅儲存在本機，不需登入。')),
         ListTile(leading:const Icon(Icons.system_update),title:Text('檢查 APP 更新 · v$installedVersion'),subtitle:Text(checkingUpdate?'檢查中':'Android / iOS 同步版本'),onTap:checkingUpdate?null:()=>checkUpdate()),
-        const ListTile(title:Text('跳轉限制'),subtitle:Text('iOS 商家 APP 跳轉依已確認的 Universal Link。Android 以 APP 首頁為主。')),
+        const ListTile(title:Text('跳轉限制'),subtitle:Text('Android 優先開啟 APP，失敗後前往 Google Play。iOS 優先使用已確認的 Universal Link，否則前往 App Store。')),
       ]):SafeArea(child:Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(16,8,16,8),child:TextField(controller:search,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:'搜尋商家、簡稱或關鍵字',border:OutlineInputBorder(borderRadius:BorderRadius.circular(24)),suffixIcon:query.isNotEmpty?IconButton(onPressed:(){search.clear();setState(()=>query='');},icon:const Icon(Icons.clear)):null))),
         SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:cats.map((c)=>Padding(padding:const EdgeInsets.all(4),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c)))).toList())),

@@ -6,12 +6,14 @@
     "keywords": [
       "全家",
       "FamilyMart",
+      "My FamiPort",
       "Fami"
     ],
     "androidPackage": "grasea.familife",
-    "web": "https://www.family.com.tw/Marketing/zh/Member",
-    "source": "https://play.google.com/store/apps/details?id=grasea.familife",
-    "verifiedAt": "2026-12-06"
+    "iosStore": "https://apps.apple.com/tw/app/id926152183",
+    "source": "https://play.google.com/store/apps/details?id=grasea.familife&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "web": "https://www.family.com.tw/Marketing/zh/Member"
   },
   {
     "id": "openpoint",
@@ -26,7 +28,8 @@
       "open point"
     ],
     "androidPackage": "tw.net.pic.m.openpoint",
-    "source": "https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint&gl=TW",
     "verifiedAt": "2026-12-06"
   },
   {
@@ -37,10 +40,12 @@
       "全聯",
       "PX Mart",
       "PX Pay",
-      "pxpay"
+      "福利卡",
+      "大全聯"
     ],
     "androidPackage": "com.pxmart.android",
-    "source": "https://play.google.com/store/apps/details?id=com.pxmart.android",
+    "iosStore": "https://apps.apple.com/tw/app/id432477263",
+    "source": "https://play.google.com/store/apps/details?id=com.pxmart.android&gl=TW",
     "verifiedAt": "2026-12-06"
   },
   {
@@ -53,10 +58,1292 @@
       "咖啡"
     ],
     "androidPackage": "com.starbucks.tw",
+    "iosStore": "https://apps.apple.com/tw/app/id829317669",
+    "source": "https://play.google.com/store/apps/details?id=com.starbucks.tw&gl=TW",
+    "verifiedAt": "2026-12-06",
     "line": "https://line.me/R/ti/p/@starbuckstw",
     "web": "https://www.starbucks.com.tw/faq/lineqa.jspx",
-    "source": "https://play.google.com/store/apps/details?id=com.starbucks.tw",
-    "lineSource": "https://tw.linebiz.com/case-study/20220727-STARBUCKS/",
+    "lineSource": "https://tw.linebiz.com/case-study/20220727-STARBUCKS/"
+  },
+  {
+    "id": "mcdonalds",
+    "name": "麥當勞",
+    "category": "餐飲",
+    "keywords": [
+      "McDonalds",
+      "M Point",
+      "麥當勞APP"
+    ],
+    "androidPackage": "com.mcdonalds.mobileapp",
+    "iosStore": "https://apps.apple.com/tw/app/id1217507712",
+    "source": "https://play.google.com/store/apps/details?id=com.mcdonalds.mobileapp&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "web": "https://www.mcdonalds.com/tw/zh-tw/digital/mcdapp.html"
+  },
+  {
+    "id": "mos",
+    "name": "摩斯漢堡",
+    "category": "餐飲",
+    "keywords": [
+      "MOS",
+      "MOS Order",
+      "摩斯卡"
+    ],
+    "androidPackage": "com.yksix.mos.mosorder",
+    "iosStore": "https://apps.apple.com/tw/app/id509435066",
+    "source": "https://play.google.com/store/apps/details?id=com.yksix.mos.mosorder&gl=TW",
     "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "watsons",
+    "name": "屈臣氏",
+    "category": "美妝",
+    "keywords": [
+      "Watsons",
+      "寵i卡"
+    ],
+    "androidPackage": "tw.com.watsons.app",
+    "iosStore": "https://apps.apple.com/tw/app/id477968775",
+    "source": "https://play.google.com/store/apps/details?id=tw.com.watsons.app&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "poya",
+    "name": "寶雅",
+    "category": "美妝",
+    "keywords": [
+      "POYA",
+      "寶家"
+    ],
+    "androidPackage": "com.openlife.poya",
+    "iosStore": "https://apps.apple.com/tw/app/id907010134",
+    "source": "https://play.google.com/store/apps/details?id=com.openlife.poya&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "cosmed",
+    "name": "康是美網購",
+    "category": "美妝",
+    "keywords": [
+      "COSMED",
+      "康是美",
+      "eshop"
+    ],
+    "androidPackage": "com.nineyi.shop.s002131",
+    "iosStore": "https://apps.apple.com/tw/app/id1108323834",
+    "source": "https://play.google.com/store/apps/details?id=com.nineyi.shop.s002131&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "costco",
+    "name": "好市多",
+    "category": "購物",
+    "keywords": [
+      "COSTCO",
+      "電子會員卡"
+    ],
+    "androidPackage": "tw.com.costco",
+    "iosStore": "https://apps.apple.com/tw/app/id1000489499",
+    "source": "https://play.google.com/store/apps/details?id=tw.com.costco&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "web": "https://www.costco.com.tw/costco-app-faq"
+  },
+  {
+    "id": "ikea",
+    "name": "IKEA 宜家家居",
+    "category": "購物",
+    "keywords": [
+      "宜家",
+      "IKEA Family",
+      "宜家卡"
+    ],
+    "androidPackage": "tw.com.ikea.android",
+    "iosStore": "https://apps.apple.com/tw/app/id1631350301",
+    "source": "https://play.google.com/store/apps/details?id=tw.com.ikea.android&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "uniqlo",
+    "name": "UNIQLO 優衣庫",
+    "category": "服飾",
+    "keywords": [
+      "Uniqlo",
+      "優衣庫"
+    ],
+    "androidPackage": "com.uniqlo.tw.catalogue",
+    "iosStore": "https://apps.apple.com/tw/app/id927884733",
+    "source": "https://play.google.com/store/apps/details?id=com.uniqlo.tw.catalogue&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "muji",
+    "name": "無印良品",
+    "category": "購物",
+    "keywords": [
+      "MUJI",
+      "MUJI passport"
+    ],
+    "androidPackage": "com.nineyi.shop.s041566",
+    "iosStore": "https://apps.apple.com/tw/app/id6469475233",
+    "source": "https://play.google.com/store/apps/details?id=com.nineyi.shop.s041566&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "web": "https://shop.muji.tw/muji-journal/passport/"
+  },
+  {
+    "id": "sushi",
+    "name": "爭鮮",
+    "category": "餐飲",
+    "keywords": [
+      "爭鮮TW",
+      "Sushi Express"
+    ],
+    "androidPackage": "com.sushi.sushimemberapp",
+    "iosStore": "https://apps.apple.com/tw/app/id1610526467",
+    "source": "https://play.google.com/store/apps/details?id=com.sushi.sushimemberapp&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "ocard",
+    "name": "Ocard 會員卡",
+    "category": "會員平台",
+    "keywords": [
+      "Ocard",
+      "Ocoin",
+      "全通會員碼"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://play.google.com/store/apps/details?id=com.ocard&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "web": "https://ocard.co/ocard-app",
+    "provider": "Ocard"
+  },
+  {
+    "id": "pkcard",
+    "name": "PK雙饗卡",
+    "category": "餐飲",
+    "keywords": [
+      "PK",
+      "肯德基",
+      "必勝客",
+      "Pizza Hut",
+      "KFC"
+    ],
+    "androidPackage": "tw.com.pkcard",
+    "iosStore": "https://apps.apple.com/tw/app/id1277406216",
+    "source": "https://play.google.com/store/apps/details?id=tw.com.pkcard&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "kfc",
+    "name": "肯德基",
+    "category": "餐飲",
+    "keywords": [
+      "PK雙饗卡",
+      "KFC"
+    ],
+    "androidPackage": "tw.com.pkcard",
+    "iosStore": "https://apps.apple.com/tw/app/id1277406216",
+    "source": "https://play.google.com/store/apps/details?id=tw.com.pkcard&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "PK雙饗卡"
+  },
+  {
+    "id": "pizzahut",
+    "name": "必勝客",
+    "category": "餐飲",
+    "keywords": [
+      "PK雙饗卡",
+      "Pizza Hut"
+    ],
+    "androidPackage": "tw.com.pkcard",
+    "iosStore": "https://apps.apple.com/tw/app/id1277406216",
+    "source": "https://play.google.com/store/apps/details?id=tw.com.pkcard&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "PK雙饗卡"
+  },
+  {
+    "id": "wowprime",
+    "name": "王品瘋美食",
+    "category": "會員平台",
+    "keywords": [
+      "王品",
+      "瘋點數",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://play.google.com/store/apps/details?id=com.wowprimeapp.app&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "web": "https://www.wowfms.com/content/2025point"
+  },
+  {
+    "id": "wang-steak",
+    "name": "王品牛排",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食",
+      "王品"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "tasty",
+    "name": "西堤牛排",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食",
+      "TASTy"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "tokiya",
+    "name": "陶板屋",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "yaki",
+    "name": "原燒",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "gather",
+    "name": "聚 日式鍋物",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食",
+      "聚北海道",
+      "聚"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "ikki",
+    "name": "藝奇",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "chamonix",
+    "name": "夏慕尼",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "pintian",
+    "name": "品田牧場",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "stonehotpot",
+    "name": "石二鍋",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "putien",
+    "name": "莆田",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食",
+      "PUTIEN"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "chinhuajiao",
+    "name": "青花驕",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "xiangduck",
+    "name": "享鴨",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "fenghe",
+    "name": "丰禾",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "wagyu-shabu",
+    "name": "和牛涮",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "meat-square",
+    "name": "肉次方",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "gaguo",
+    "name": "尬鍋",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "12mini",
+    "name": "12MINI",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "xiangla",
+    "name": "向辣",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食",
+      "嚮辣"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "hanzen",
+    "name": "阪前鐵板燒",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "jiuxiang",
+    "name": "就饗鐵板燒",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "jingu",
+    "name": "金咕韓式烤肉",
+    "category": "餐飲",
+    "keywords": [
+      "王品",
+      "瘋美食",
+      "金咕"
+    ],
+    "androidPackage": "com.wowprimeapp.app",
+    "iosStore": "https://apps.apple.com/tw/app/id1492438163",
+    "source": "https://www.wowfms.com/content/2025point",
+    "verifiedAt": "2026-12-06",
+    "provider": "王品瘋美食"
+  },
+  {
+    "id": "wa10",
+    "name": "wa10 瓦城會員",
+    "category": "會員平台",
+    "keywords": [
+      "瓦城集團",
+      "wa10"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06"
+  },
+  {
+    "id": "thai-town",
+    "name": "瓦城",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "verythai",
+    "name": "非常泰",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "1010",
+    "name": "1010湘",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "shishixiang",
+    "name": "時時香",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "d心",
+    "name": "大心",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "yabi",
+    "name": "YABI KITCHEN",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "yueyue",
+    "name": "月月",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "diner",
+    "name": "樂子",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團",
+      "the Diner"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "bobo",
+    "name": "BO BO",
+    "category": "餐飲",
+    "keywords": [
+      "wa10",
+      "瓦城集團"
+    ],
+    "androidPackage": "com.wa10.member",
+    "iosStore": "https://apps.apple.com/tw/app/id1615523983",
+    "source": "https://play.google.com/store/apps/details?id=com.wa10.member&gl=TW",
+    "verifiedAt": "2026-12-06",
+    "provider": "wa10 瓦城"
+  },
+  {
+    "id": "carrefour",
+    "name": "家樂福",
+    "category": "購物",
+    "keywords": [
+      "OPENPOINT",
+      "Carrefour"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://group.openpoint.com.tw/cdn/cooperate.html",
+    "verifiedAt": "2026-12-06",
+    "provider": "OPENPOINT"
+  },
+  {
+    "id": "cosmed-op",
+    "name": "康是美 OPENPOINT",
+    "category": "美妝",
+    "keywords": [
+      "OPENPOINT",
+      "COSMED"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://group.openpoint.com.tw/cdn/cooperate.html",
+    "verifiedAt": "2026-12-06",
+    "provider": "OPENPOINT"
+  },
+  {
+    "id": "supermax",
+    "name": "速邁樂加油站",
+    "category": "生活",
+    "keywords": [
+      "OPENPOINT"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://group.openpoint.com.tw/cdn/cooperate.html",
+    "verifiedAt": "2026-12-06",
+    "provider": "OPENPOINT"
+  },
+  {
+    "id": "21plus",
+    "name": "21風味館 / 21Plus",
+    "category": "餐飲",
+    "keywords": [
+      "OPENPOINT",
+      "21世紀"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://group.openpoint.com.tw/cdn/cooperate.html",
+    "verifiedAt": "2026-12-06",
+    "provider": "OPENPOINT"
+  },
+  {
+    "id": "misterdonut",
+    "name": "Mister Donut",
+    "category": "餐飲",
+    "keywords": [
+      "OPENPOINT",
+      "甜甜圈"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://group.openpoint.com.tw/cdn/cooperate.html",
+    "verifiedAt": "2026-12-06",
+    "provider": "OPENPOINT"
+  },
+  {
+    "id": "coldstone",
+    "name": "COLD STONE 酷聖石",
+    "category": "飲料",
+    "keywords": [
+      "OPENPOINT",
+      "冰淇淋"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://group.openpoint.com.tw/cdn/cooperate.html",
+    "verifiedAt": "2026-12-06",
+    "provider": "OPENPOINT"
+  },
+  {
+    "id": "semeur",
+    "name": "Semeur 聖娜",
+    "category": "餐飲",
+    "keywords": [
+      "OPENPOINT",
+      "聖娜多堡"
+    ],
+    "androidPackage": "tw.net.pic.m.openpoint",
+    "iosStore": "https://apps.apple.com/tw/app/id1014238801",
+    "source": "https://group.openpoint.com.tw/cdn/cooperate.html",
+    "verifiedAt": "2026-12-06",
+    "provider": "OPENPOINT"
+  },
+  {
+    "id": "ocard-dianhua",
+    "name": "典華餐飲品牌",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/x3yD0Z?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/x3yD0Z?m=invite_page"
+  },
+  {
+    "id": "ocard-ding",
+    "name": "藏王 / 鼎珍旺餐飲集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/myoDQl?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/myoDQl?m=invite_page"
+  },
+  {
+    "id": "ocard-liangban",
+    "name": "兩班家韓式餐飲集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lqvp9Z?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/lqvp9Z?m=invite_page"
+  },
+  {
+    "id": "ocard-huiye",
+    "name": "輝葉餐飲",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/ZAL63l?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/ZAL63l?m=invite_page"
+  },
+  {
+    "id": "ocard-poki",
+    "name": "波記餐飲",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lbnG7l?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/lbnG7l?m=invite_page"
+  },
+  {
+    "id": "ocard-alpha",
+    "name": "阿爾法餐飲集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/KmVJ7m?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVJ7m?m=invite_page"
+  },
+  {
+    "id": "ocard-otome",
+    "name": "OTOME café",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/m633Wx?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/m633Wx?m=invite_page"
+  },
+  {
+    "id": "ocard-aoba",
+    "name": "青葉台灣料理",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/m6d72l?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/m6d72l?m=invite_page"
+  },
+  {
+    "id": "ocard-wo",
+    "name": "我就厲害",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/x0arEl?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/x0arEl?m=invite_page"
+  },
+  {
+    "id": "ocard-crazy",
+    "name": "瘋狂餐飲集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lzR6Xl?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/lzR6Xl?m=invite_page"
+  },
+  {
+    "id": "ocard-abon",
+    "name": "阿本家",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/mVpO9l?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/mVpO9l?m=invite_page"
+  },
+  {
+    "id": "ocard-heyi",
+    "name": "和億生活集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/LlNe0x?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/LlNe0x?m=invite_page"
+  },
+  {
+    "id": "ocard-moshang",
+    "name": "墨賞餐飲集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/maY27m?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/maY27m?m=invite_page"
+  },
+  {
+    "id": "ocard-law",
+    "name": "COFFEE LAW",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/mD7OpZ?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/mD7OpZ?m=invite_page"
+  },
+  {
+    "id": "ocard-marais",
+    "name": "瑪黑餐飲",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/Z9RK7m?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Z9RK7m?m=invite_page"
+  },
+  {
+    "id": "ocard-alife",
+    "name": "Alife",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/xP7eDm?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/xP7eDm?m=invite_page"
+  },
+  {
+    "id": "ocard-blike",
+    "name": "BLIKE",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lLbP0m?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/lLbP0m?m=invite_page"
+  },
+  {
+    "id": "ocard-enrich",
+    "name": "Enrich",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/ZGyrex?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/ZGyrex?m=invite_page"
+  },
+  {
+    "id": "ocard-risata",
+    "name": "瑞莎塔 Risata",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/mkyBGl?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/mkyBGl?m=invite_page"
+  },
+  {
+    "id": "ocard-mita",
+    "name": "米塔集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/KmVGDx?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/KmVGDx?m=invite_page"
+  },
+  {
+    "id": "ocard-ichiban",
+    "name": "一級棒讚餐飲集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/lQzzzZ?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/lQzzzZ?m=invite_page"
+  },
+  {
+    "id": "ocard-yakiniku",
+    "name": "燒肉LIKE",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/xv0VyZ?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/xv0VyZ?m=invite_page"
+  },
+  {
+    "id": "ocard-shin",
+    "name": "欣欣坊系列餐飲",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/mpG4qZ?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/mpG4qZ?m=invite_page"
+  },
+  {
+    "id": "ocard-8ice",
+    "name": "8%ice",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/W/Z4QoOm?m=invite_page",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "web": "https://ocard.co/W/Z4QoOm?m=invite_page"
+  },
+  {
+    "id": "ocard-jhujian",
+    "name": "築間餐飲集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://blog.ocard.co/clients/jhujian/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+  },
+  {
+    "id": "ocard-kanpai",
+    "name": "乾杯集團",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://blog.ocard.co/knowhow/what-is-ocard/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+  },
+  {
+    "id": "ocard-hutong",
+    "name": "胡同燒肉",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+  },
+  {
+    "id": "ocard-toriki",
+    "name": "台北鳥喜",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+  },
+  {
+    "id": "ocard-ichigen",
+    "name": "一幻拉麵",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://ocard.co/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+  },
+  {
+    "id": "ocard-grandmayfull",
+    "name": "台北美福大飯店",
+    "category": "生活",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://blog.ocard.co/knowhow/what-is-ocard/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+  },
+  {
+    "id": "ocard-greedy",
+    "name": "貪吃狗甜點",
+    "category": "餐飲",
+    "keywords": [
+      "Ocard"
+    ],
+    "androidPackage": "com.ocard",
+    "iosStore": "https://apps.apple.com/tw/app/id978302973",
+    "source": "https://blog.ocard.co/clients/greedy-beagle/",
+    "verifiedAt": "2026-12-06",
+    "provider": "Ocard",
+    "note": "官方合作案例；開啟 Ocard 後搜尋品牌。現行會員入口可能有調整。"
+  },
+  {
+    "id": "decathlon",
+    "name": "迪卡儂",
+    "category": "服飾",
+    "keywords": [
+      "LINE",
+      "Decathlon"
+    ],
+    "androidPackage": "",
+    "iosStore": "",
+    "source": "https://page.line.me/decathlon.tw",
+    "verifiedAt": "2026-12-06",
+    "line": "https://line.me/R/ti/p/@decathlon.tw",
+    "lineSource": "https://page.line.me/decathlon.tw",
+    "provider": "LINE"
+  },
+  {
+    "id": "zhenfang",
+    "name": "真芳碳烤吐司",
+    "category": "餐飲",
+    "keywords": [
+      "LINE",
+      "真芳"
+    ],
+    "androidPackage": "",
+    "iosStore": "",
+    "source": "https://www.12cm.com.tw/clients/zhenfang/",
+    "verifiedAt": "2026-12-06",
+    "line": "https://line.me/R/ti/p/@716csjfp",
+    "lineSource": "https://page.line.me/716csjfp",
+    "provider": "LINE"
+  },
+  {
+    "id": "kaidon",
+    "name": "開丼燒肉",
+    "category": "餐飲",
+    "keywords": [
+      "LINE",
+      "開丼"
+    ],
+    "androidPackage": "",
+    "iosStore": "",
+    "source": "https://tw.linebiz.com/case-study/kaidonno1/",
+    "verifiedAt": "2026-12-06",
+    "line": "https://line.me/R/ti/p/@qea6567u",
+    "lineSource": "https://page.line.me/qea6567u",
+    "provider": "LINE"
+  },
+  {
+    "id": "auntstella",
+    "name": "詩特莉手工餅乾",
+    "category": "餐飲",
+    "keywords": [
+      "LINE",
+      "Aunt Stella"
+    ],
+    "androidPackage": "",
+    "iosStore": "",
+    "source": "https://tw.linebiz.com/case-study/20230525-AuntStella/",
+    "verifiedAt": "2026-12-06",
+    "line": "https://line.me/R/ti/p/@got5323x",
+    "lineSource": "https://page.line.me/got5323x",
+    "provider": "LINE"
+  },
+  {
+    "id": "sheriff",
+    "name": "所長茶葉蛋",
+    "category": "餐飲",
+    "keywords": [
+      "LINE",
+      "Sheriff"
+    ],
+    "androidPackage": "",
+    "iosStore": "",
+    "source": "https://page.line.me/xoq9016a/signboard/1144089484676378",
+    "verifiedAt": "2026-12-06",
+    "line": "https://line.me/R/ti/p/@nhd3948l",
+    "lineSource": "https://page.line.me/nhd3948l",
+    "provider": "LINE"
+  },
+  {
+    "id": "dookki",
+    "name": "兩餐韓國年糕火鍋",
+    "category": "餐飲",
+    "keywords": [
+      "LINE",
+      "兩餐",
+      "Dookki"
+    ],
+    "androidPackage": "",
+    "iosStore": "",
+    "source": "https://page.line.me/xoq9016a/showcase/1144093063204007",
+    "verifiedAt": "2026-12-06",
+    "line": "https://line.me/R/ti/p/@nqm3625d",
+    "lineSource": "https://page.line.me/nqm3625d",
+    "provider": "LINE"
   }
 ]

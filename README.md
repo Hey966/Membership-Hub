@@ -26,3 +26,8 @@ Android 產出 debug APK（可側載，後續更新可能需要相同簽署金�
 - 只有 Android 與 iOS 都編譯成功、Android 有固定私密簽署金鑰，才會發布正式 Release。
 - 在 Settings > Secrets and variables > Actions 新增名稱 ANDROID_SIGNING_BUNDLE 的 repository secret，內容為私密簽署 JSON（keystore、password、alias）。保留離線備份，禁止提交金鑰或密碼。設定完成後以 Actions 手動執行 Build mobile。未設定時只產生測試用 APK，不發布。
 - v0.1.0 為臨時 debug 簽署，第一次換成固定簽署需先解除安裝，會清除本機資料。之後同一簽署可覆蓋保留資料。
+
+## v0.3.0
+- 94 筆商家與平台。合作品牌各自可搜尋，但部分共用同一會員 APP。資料來源附於目錄；Ocard 歷史案例不保證目前仍有效，邀請頁與會員卡不同。
+- Android 優先啟動套件，否則用 market:// 跳 Google Play，失敗則 HTTPS。iOS 僅可透過已確認 Universal Link 直接開啟商家 APP，否則跳 App Store；不能任意查詢所有已安裝 APP。
+- 目錄每日更新，不需重裝即可同步資料（舊版不支援新商店跳轉欄位）。
