@@ -1,0 +1,59 @@
+name: Build mobile
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash tools/prepare.sh "$RUNNER_TEMP/membership_hub"
+      - name: Analyze and test
+        run: |
+          cd "$RUNNER_TEMP/membership_hub"
+          flutter analyze
+          flutter test
+      - name: Build APK
+        run: |
+          cd "$RUNNER_TEMP/membership_hub"
+          flutter build apk --debug
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/dist/Membership-Hub.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Membership-Hub-Android
+          path: dist/Membership-Hub.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash tools/prepare.sh "$RUNNER_TEMP/membership_hub"
+      - name: Build unsigned iOS app
+        run: |
+          cd "$RUNNER_TEMP/membership_hub"
+          flutter build ios --release --no-codesign
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "$GITHUB_WORKSPACE/dist/Membership-Hub-iOS-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Membership-Hub-iOS-unsigned
+          path: dist/Membership-Hub-iOS-unsigned.zip
+          if-no-files-found: error
