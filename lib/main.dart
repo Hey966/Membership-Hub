@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'merchant.dart';
 import 'update_service.dart';
+import 'maintenance.dart';
 
 void main()=>runApp(const HubApp());
 class HubApp extends StatelessWidget {
@@ -36,7 +37,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中',routeFilter='全部',sortMode='常用';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false,permissionSetupOpen=false,gridView=false;
-  String installedVersion='1.1.1';
+  String installedVersion='1.2.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -46,7 +47,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.1.1'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.2.0'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -59,27 +60,29 @@ class _HubHomeState extends State<HubHome> {
       if(mounted)checkUpdate(silent:true);
     }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
   }
-  // The marker records completion of the introduction, not the actual OS grant.
-  // Never version the marker: an ordinary signed update preserves it.
   Future<void> initialPermissionSetup() async {
-    if(!Platform.isAndroid||prefs==null||prefs!.getBool('permissionsIntroCompleted')==true)return;
+    if(!Platform.isAndroid||prefs==null)return;
     try{
-      final nav=await channel.invokeMethod<bool>('ocardNavigationReady')??false;
+      final info=await UpdateService.installed();
+      final key=info.version+'+'+info.buildNumber;
+      if(prefs!.getString('permissionsCheckedBuild')==key)return;
+      bool nav=false;
+      for(var attempt=0;attempt<4;attempt++){
+        nav=await channel.invokeMethod<bool>('ocardNavigationReady')??false;
+        if(nav)break;
+        await Future<void>.delayed(const Duration(milliseconds:500));
+      }
       final install=await UpdateService.canInstall();
       if(!mounted)return;
-      if(nav&&install){
-        await prefs!.setBool('permissionsIntroCompleted',true);
-        return;
-      }
-      await showPermissionSetup(firstLaunch:true);
-    }catch(_){/* Permissions remain optional; access is still available in Settings. */}
+      if(!nav||!install)await showPermissionSetup();
+      await prefs!.setString('permissionsCheckedBuild',key);
+    }catch(_){/* Retry on next launch if the check itself failed. */}
   }
   Future<void> showPermissionSetup({bool firstLaunch=false}) async {
     if(!Platform.isAndroid||!mounted||permissionSetupOpen)return;
     permissionSetupOpen=true;
     try{
       await Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>const _PermissionSetup()));
-      if(firstLaunch)await prefs?.setBool('permissionsIntroCompleted',true);
     }finally{permissionSetupOpen=false;}
   }
   Future<void> checkUpdate({bool silent=false}) async {
@@ -148,7 +151,7 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','1.1.1');
+      await p.setString('catalogBuild','1.2.0');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
@@ -356,6 +359,8 @@ class _HubHomeState extends State<HubHome> {
       });
     final frequent=all.where((m)=>favorites.contains(m.id)||(counts[m.id]??0)>0).toList()..sort((a,b)=>(counts[b.id]??0).compareTo(counts[a.id]??0));
     return Scaffold(appBar:AppBar(title:Text(tab==1?'會員分類':tab==2?'我的收藏':tab==3?'設定':'Membership Hub',style:const TextStyle(fontWeight:FontWeight.w700)),actions:[
+      IconButton(tooltip:'問題回報',onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FeedbackPage(version:installedVersion))),icon:const Icon(Icons.feedback_outlined)),
+      IconButton(tooltip:'版本更新紀錄',onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>HistoryPage(version:installedVersion))),icon:const Icon(Icons.history)),
       IconButton(tooltip:'更新商家資料',onPressed:busy?null:()=>refresh(),icon:busy?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.sync))]),
       floatingActionButton:ready&&tab!=3?FloatingActionButton.small(onPressed:()=>edit(),tooltip:'新增自訂商家',child:const Icon(Icons.add)):null,
       bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState((){tab=v;category='全部';routeFilter='全部';query='';search.clear();}),destinations:const [
@@ -476,7 +481,7 @@ class _PermissionSetupState extends State<_PermissionSetup> with WidgetsBindingO
       Text('開始使用 Membership Hub',style:Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height:8),const Text('以下權限均為選用。正常覆蓋更新通常會保留權限，不必每次重新開啟。若系統撤銷，可在此重新授權。'),
       const SizedBox(height:12),
-      permissionTile(title:'Ocard 自動跳轉',description:'需要無障礙服務及手勢能力。僅在你選擇 Ocard 商家後操作 Ocard，18 秒內停止。不蒐集、儲存或傳輸帳密、點數、條碼及畫面。無障礙屬高權限，可隨時關閉。',granted:nav,navigation:true),
+      permissionTile(title:'Ocard 自動跳轉',description:'需要無障礙服務及手勢能力。僅在你選擇 Ocard 商家後操作 Ocard，會員卡搜尋最多 18 秒，入會備援最多另 10 秒。不蒐集、儲存或傳輸帳密、點數、條碼及畫面。無障礙屬高權限，可隨時關閉。',granted:nav,navigation:true),
       permissionTile(title:'APP 自動更新安裝',description:'允許 Membership Hub 安裝經驗證的新版 APK。每次安裝仍由 Android 顯示確認，不會自行安裝。',granted:install,navigation:false),
       const SizedBox(height:12),
       FilledButton(onPressed:loading?null:()=>Navigator.pop(context),child:Text(nav&&install?'完成':'先開始使用')),

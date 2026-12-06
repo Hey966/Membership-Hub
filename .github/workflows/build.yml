@@ -30,13 +30,17 @@ jobs:
           cd "$RUNNER_TEMP/membership_hub"
           flutter analyze --no-fatal-infos
           flutter test
+      - name: Validate feedback backend
+        run: node backend/test-feedback.mjs
       - uses: gradle/actions/setup-gradle@v4
       - name: Build APK (retry transient network errors)
+        env:
+          FEEDBACK_ENDPOINT: ${{ vars.FEEDBACK_ENDPOINT }}
         run: |
           cd "$RUNNER_TEMP/membership_hub"
           set -o pipefail
           for attempt in 1 2 3 4; do
-            if flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/apk-build.log"; then
+            if flutter build apk --release --dart-define=FEEDBACK_ENDPOINT="${FEEDBACK_ENDPOINT:-}" 2>&1 | tee "$RUNNER_TEMP/apk-build.log"; then
               exit 0
             fi
             if ! grep -Eqi '429|Too Many Requests|503|502|504|Connection timed out|Read timed out|Connection reset|temporary failure' "$RUNNER_TEMP/apk-build.log"; then
@@ -97,9 +101,11 @@ jobs:
           cache: true
       - run: bash tools/prepare.sh "$RUNNER_TEMP/membership_hub"
       - name: Build unsigned iOS app
+        env:
+          FEEDBACK_ENDPOINT: ${{ vars.FEEDBACK_ENDPOINT }}
         run: |
           cd "$RUNNER_TEMP/membership_hub"
-          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign --dart-define=FEEDBACK_ENDPOINT="${FEEDBACK_ENDPOINT:-}"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           ditto -c -k --keepParent build/ios/iphoneos/Runner.app "$GITHUB_WORKSPACE/dist/Membership-Hub-iOS-unsigned.zip"
       - uses: actions/upload-artifact@v4

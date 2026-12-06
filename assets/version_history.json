@@ -1,0 +1,77 @@
+[
+  {
+    "version": "1.2.0",
+    "changes": "更新後權限重查、回報表單、版本紀錄",
+    "method": "以版本及建置號記錄權限檢查；回報須經私人後端，未部署時停用；內建逐版紀錄。"
+  },
+  {
+    "version": "1.1.1",
+    "changes": "Ocard 入會備援",
+    "method": "找不到卡片時開官方邀請頁或品牌牆。"
+  },
+  {
+    "version": "1.1.0",
+    "changes": "193 筆會員入口、UI 改善",
+    "method": "分類、搜尋排序、網格、官方入口查核。"
+  },
+  {
+    "version": "1.0.0",
+    "changes": "正式會員功能、首次權限引導",
+    "method": "解除三品牌限制及群組會員映射。"
+  },
+  {
+    "version": "0.3.8",
+    "changes": "會員卡點擊",
+    "method": "精確品牌匹配及限定卡片範圍點擊。"
+  },
+  {
+    "version": "0.3.7",
+    "changes": "首頁導航",
+    "method": "底部會員卡定位及本機診斷。"
+  },
+  {
+    "version": "0.3.6",
+    "changes": "分頁交錯",
+    "method": "改成限定垂直手勢。"
+  },
+  {
+    "version": "0.3.5",
+    "changes": "品牌牆誤判",
+    "method": "確認會員卡分頁。"
+  },
+  {
+    "version": "0.3.4",
+    "changes": "版本檢查",
+    "method": "區分原始碼與正式發布版本。"
+  },
+  {
+    "version": "0.3.3",
+    "changes": "Ocard 導航",
+    "method": "新增三品牌試行。"
+  },
+  {
+    "version": "0.3.2",
+    "changes": "目錄及入口",
+    "method": "改善快取及 APP 優先跳轉。"
+  },
+  {
+    "version": "0.3.1",
+    "changes": "擴充目錄",
+    "method": "增加 Ocard 品牌。"
+  },
+  {
+    "version": "0.3.0",
+    "changes": "擴充商家",
+    "method": "增加會員平台資料。"
+  },
+  {
+    "version": "0.2.0",
+    "changes": "自動更新",
+    "method": "GitHub Release 查核與 APK 驗證。"
+  },
+  {
+    "version": "0.1.0",
+    "changes": "初始版本",
+    "method": "會員入口搜尋。"
+  }
+]
