@@ -36,7 +36,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false;
-  String installedVersion='0.3.3';
+  String installedVersion='0.3.4';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -46,7 +46,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='0.3.3'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='0.3.4'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -67,8 +67,20 @@ class _HubHomeState extends State<HubHome> {
       setState(()=>installedVersion=installed.version);
       final release=await UpdateService.latest();
       if(!mounted)return;
-      if(release==null||!release.newerThan(int.tryParse(installed.buildNumber)??0)){
-        if(!silent)msg('目前沒有可用的新版本');
+      final installedBuild=int.tryParse(installed.buildNumber)??0;
+      if(release==null||!release.newerThan(installedBuild)){
+        final source=await UpdateService.sourceVersion();
+        if(!mounted)return;
+        if(source.build>installedBuild){
+          final view=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+            title:const Text('有新開發版本，尚未正式發布'),
+            content:Text('目前安裝：v${installed.version}\n最新原始碼：v${source.version}\n\n尚無可供自動安裝的新正式版本。可能仍在編譯，或尚未完成固定簽署。測試版需手動下載，且可能無法覆蓋安裝。'),
+            actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('關閉')),
+              FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('查看建置進度'))]));
+          if(view==true)await openUrl('https://github.com/Hey966/Membership-Hub/actions');
+        }else if(!silent){
+          msg(release==null?'尚無正式發布版本；目前安裝版本與開發版本比較無較新版本':'目前已是最新正式版本');
+        }
         return;
       }
       final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
@@ -112,7 +124,7 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','0.3.3');
+      await p.setString('catalogBuild','0.3.4');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});

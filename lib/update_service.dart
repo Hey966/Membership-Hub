@@ -29,6 +29,19 @@ class UpdateService {
   static const channel=MethodChannel('membership_hub/launcher');
   static const api='https://api.github.com/repos/Hey966/Membership-Hub/releases/latest';
   static Future<PackageInfo> installed()=>PackageInfo.fromPlatform();
+  // Source version is informational only: never use it as an installable release.
+  static ({String version, int build}) parseSourceVersion(String text) {
+    final match=RegExp(r'^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$',multiLine:true).firstMatch(text);
+    if(match==null)throw const FormatException('Invalid source version');
+    return (version:match.group(1)!,build:int.parse(match.group(2)!));
+  }
+  static Future<({String version, int build})> sourceVersion() async {
+    final uri=Uri.parse('https://raw.githubusercontent.com/Hey966/Membership-Hub/main/pubspec.yaml')
+      .replace(queryParameters:{'t':DateTime.now().millisecondsSinceEpoch.toString()});
+    final r=await http.get(uri,headers:{'Cache-Control':'no-cache'}).timeout(const Duration(seconds:12));
+    if(r.statusCode!=200||r.bodyBytes.length>64000)throw const HttpException('Source lookup failed');
+    return parseSourceVersion(utf8.decode(r.bodyBytes));
+  }
   static Future<ReleaseInfo?> latest() async {
     final r=await http.get(Uri.parse(api),headers:{'Accept':'application/vnd.github+json'}).timeout(const Duration(seconds:12));
     if(r.statusCode==404)return null;
