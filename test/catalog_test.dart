@@ -4,8 +4,8 @@ import 'package:membership_hub/merchant.dart';
 void main(){
   test('bundled catalog is valid and includes diverse providers',(){
     final rows=Merchant.decode(File('assets/merchants.json').readAsStringSync());
-    expect(rows.length,141);
-    expect(rows.where((m)=>m.provider=='Ocard').length,equals(79));
+    expect(rows.length,193);
+    expect(rows.where((m)=>m.provider=='Ocard').length,equals(88));
     expect(rows.where((m)=>m.line.isNotEmpty).length,greaterThan(5));
     expect(rows.where((m)=>m.androidPackage.isNotEmpty).every((m)=>m.iosStore.isNotEmpty),true);
     expect(rows.firstWhere((m)=>m.id=='familymart').androidStore,contains('grasea.familife'));
@@ -27,6 +27,17 @@ void main(){
     expect(custom.navigationNames,['自訂品牌']);
     expect(Merchant.fromJson(custom.toJson()).navigationNames,['自訂品牌']);
     expect(rows.firstWhere((m)=>m.id=='familymart').navigationNames,isEmpty);
+  });
+  test('new catalog routes and search ordering',(){
+    final rows=Merchant.decode(File('assets/merchants.json').readAsStringSync());
+    final carrefour=rows.firstWhere((m)=>m.id=='carrefour');
+    expect(carrefour.androidPackage,'com.uniprosperity.mobile.one');
+    expect(carrefour.matches('家樂福'),true);
+    expect(rows.firstWhere((m)=>m.id=='ocard-fridays').navigationNames.first,'開展餐飲集團');
+    expect(rows.firstWhere((m)=>m.id=='milksha').matchesRoute('LINE'),true);
+    expect(rows.firstWhere((m)=>m.id=='ocard-relight').matchesRoute('APP'),false);
+    expect(rows.firstWhere((m)=>m.id=='hilife').searchScore('萊爾富'),1000);
+    expect(rows.every((m)=>m.hasApp||m.line.isNotEmpty||m.web.isNotEmpty),true);
   });
   test('reject invalid App Store URL',(){
     expect(()=>Merchant.fromJson({'id':'a','name':'test','category':'生活','iosStore':'https://example.org/id123'}),throwsFormatException);

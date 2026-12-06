@@ -48,12 +48,24 @@ class Merchant {
   bool get hasApp=>androidPackage.isNotEmpty||iosLink.isNotEmpty||iosStore.isNotEmpty;
   String get kinds=>[if(hasApp)(provider.isNotEmpty&&provider!='LINE'?provider:'APP'),if(line.isNotEmpty)'LINE',if(web.isNotEmpty)'網頁'].join(' / ');
   static String normalize(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s\-_/・]+'),'');
-  bool matches(String q) {
+  String get routeLabel=>supportsOcardNavigation?'Ocard 會員卡':provider=='Ocard'?'Ocard':hasApp?(provider.isNotEmpty?provider:'商家 APP'):line.isNotEmpty?'LINE 會員':'會員網頁';
+  bool matchesRoute(String filter)=>filter=='全部'||(filter=='Ocard'&&provider=='Ocard')||
+    (filter=='APP'&&hasApp&&provider!='Ocard')||(filter=='LINE'&&line.isNotEmpty)||(filter=='網頁'&&web.isNotEmpty);
+  int searchScore(String q) {
     final k=normalize(q);
-    if(k.isEmpty) return true;
-    final words=[name,category,provider,...keywords].map(normalize);
-    return words.any((w)=>w.contains(k) || (k.length>=3 && (w.length-k.length).abs()<=1 && distance(w,k)<=1));
+    if(k.isEmpty)return 0;
+    final n=normalize(name), aliases=keywords.map(normalize).toList();
+    if(n==k)return 1000;
+    if(aliases.contains(k))return 900;
+    if(n.startsWith(k))return 800;
+    if(n.contains(k))return 700;
+    if(aliases.any((w)=>w.startsWith(k)))return 600;
+    if(aliases.any((w)=>w.contains(k)))return 500;
+    if([category,provider,...ocardCardNames].map(normalize).any((w)=>w.contains(k)))return 400;
+    if(k.length>=3&&[n,...aliases].any((w)=>(w.length-k.length).abs()<=1&&distance(w,k)<=1))return 100;
+    return -1;
   }
+  bool matches(String q)=>searchScore(q)>=0;
   static int distance(String a,String b) {
     var prev=List<int>.generate(b.length+1,(i)=>i);
     for(var i=1;i<=a.length;i++){
