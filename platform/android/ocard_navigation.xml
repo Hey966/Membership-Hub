@@ -6,4 +6,5 @@
     android:packageNames="com.ocard"
     android:notificationTimeout="200"
     android:canRetrieveWindowContent="true"
+    android:canPerformGestures="true"
     android:description="@string/ocard_navigation_description" />

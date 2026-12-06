@@ -1,6 +1,8 @@
 package com.hey966.membership_hub
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
@@ -48,9 +50,9 @@ class OcardNavigationService : AccessibilityService() {
     private var scrolled = 0
     private var navAttempts = 0
     private var backAttempts = 0
-    private var topTabAttempts = 0
     private var memberTabPressed = false
     private var memberListConfirmed = false
+    private var gesturePending = false
     private val tick = object : Runnable {
         override fun run() {
             if (names.isEmpty()) return
@@ -92,15 +94,16 @@ class OcardNavigationService : AccessibilityService() {
         scrolled = 0
         navAttempts = 0
         backAttempts = 0
-        topTabAttempts = 0
         memberTabPressed = false
         memberListConfirmed = false
+        gesturePending = false
         handler.postDelayed(tick, 700)
     }
     private fun stopRequest() {
         handler.removeCallbacks(tick)
         names = emptyList()
         deadline = 0L
+        gesturePending = false
     }
     private fun finish(message: String) {
         stopRequest()
@@ -124,21 +127,41 @@ class OcardNavigationService : AccessibilityService() {
         }
         return result
     }
-    private fun click(node: AccessibilityNodeInfo): Boolean {
-        var candidate: AccessibilityNodeInfo? = node
-        repeat(4) {
-            val n = candidate ?: return false
-            if (n.packageName?.toString() != PACKAGE || n.isPassword || !n.isVisibleToUser) return false
-            if (n.isClickable && n.isEnabled) {
-                val bounds = Rect()
-                n.getBoundsInScreen(bounds)
-                if (bounds.height() <= 0 || bounds.width() <= 0 ||
-                    bounds.height() > resources.displayMetrics.heightPixels * 0.65) return false
-                return n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    // Use the exact visible label bounds, never a clickable ancestor that
+    // might actually be the neighboring tab or the entire horizontal pager.
+    private fun tap(node: AccessibilityNodeInfo, window: Rect): Boolean {
+        if (gesturePending || node.packageName?.toString() != PACKAGE || node.isPassword ||
+            !node.isVisibleToUser || !node.isEnabled) return false
+        val b = bounds(node)
+        if (b.isEmpty || !window.contains(b) || b.width() > window.width() * 3 / 4 ||
+            b.height() > window.height() / 3) return false
+        return gesture(b.exactCenterX(), b.exactCenterY(), b.exactCenterX(), b.exactCenterY(), 80)
+    }
+    private fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, duration: Long): Boolean {
+        if (gesturePending || names.isEmpty() || rootInActiveWindow?.packageName?.toString() != PACKAGE) return false
+        val path = Path().apply { moveTo(x1, y1); if (x1 != x2 || y1 != y2) lineTo(x2, y2) }
+        val request = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, duration)).build()
+        gesturePending = true
+        val accepted = dispatchGesture(request, object : GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                gesturePending = false
             }
-            candidate = n.parent
-        }
-        return false
+            override fun onCancelled(gestureDescription: GestureDescription?) {
+                gesturePending = false
+                if (names.isNotEmpty()) finish("操作已取消")
+            }
+        }, handler)
+        if (!accepted) gesturePending = false
+        return accepted
+    }
+    private fun verticalScroll(window: Rect, tabs: HeaderTabs): Boolean {
+        // Explicitly vertical movement confined below the header and above bottom navigation.
+        val top = maxOf(bounds(tabs.member).bottom, bounds(tabs.gifts).bottom, bounds(tabs.wall).bottom)
+        val bottom = window.top + (window.height() * 0.82).toInt()
+        val available = bottom - top
+        if (available < window.height() / 3) return false
+        val x = window.exactCenterX()
+        return gesture(x, top + available * 0.85f, x, top + available * 0.20f, 420)
     }
     private fun pause(ms: Long = 1100) { nextAction = SystemClock.uptimeMillis() + ms }
     private fun bounds(n: AccessibilityNodeInfo): Rect =
@@ -191,7 +214,7 @@ class OcardNavigationService : AccessibilityService() {
     }
 
     private fun step() {
-        if (SystemClock.uptimeMillis() < nextAction) return
+        if (gesturePending || SystemClock.uptimeMillis() < nextAction) return
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != PACKAGE) {
             if (seenOcard) stopRequest()
@@ -207,88 +230,87 @@ class OcardNavigationService : AccessibilityService() {
             val titleMatches = nodes.any {
                 labelMatches(it, names) && bounds(it).centerY() < window.top + window.height() / 4
             }
-            if (titleMatches) {
-                finish("已開啟指定會員卡")
-                return
-            }
-            if (clickAttempted) {
-                finish("會員卡名稱不符，已停止")
-                return
-            }
+            if (titleMatches) { finish("已開啟指定會員卡"); return }
+            if (clickAttempted) { finish("會員卡名稱不符，已停止"); return }
             if (backAttempts++ == 0) {
-                // Only back from a positively recognized Ocard card-detail page.
                 performGlobalAction(GLOBAL_ACTION_BACK)
                 pause()
             }
             return
         }
-        if (clickAttempted) return // Wait for a matching card-detail page, never tap another result.
+        if (clickAttempted) return
 
         val tabs = headerTabs(nodes, window)
         val search = nodes.firstOrNull {
-            labelMatches(it, listOf("搜尋", "搜索", "Search", "搜尋會員卡", "搜尋品牌")) &&
-                bounds(it).centerY() < window.top + window.height() / 3
+            it.isVisibleToUser && !it.isEditable && !it.isPassword &&
+                (labelMatches(it, listOf("搜尋", "搜索", "Search", "搜尋會員卡", "搜尋品牌")) ||
+                    it.viewIdResourceName?.substringAfterLast('/')?.lowercase(Locale.ROOT)?.let { id ->
+                        id in setOf("search", "search_button", "btn_search", "iv_search", "action_search", "icon_search")
+                    } == true) &&
+                bounds(it).centerY() < window.top + window.height() / 4 &&
+                bounds(it).centerX() > window.left + window.width() * 3 / 4
         }
         val wallContent = has("其他品牌", "Ocard 合作品牌", "合作品牌")
         val wallSelected = tabs?.let { selectedTab(it.wall, listOf(it.member, it.gifts)) } ?: false
         val giftsSelected = tabs?.let { selectedTab(it.gifts, listOf(it.member, it.wall)) } ?: false
         val memberSelected = tabs?.let { selectedTab(it.member, listOf(it.gifts, it.wall)) } ?: false
 
-        // Never search, scroll or select brands on the public brand wall or gift tab.
-        if (wallContent || wallSelected || giftsSelected) {
-            memberListConfirmed = false
-            searchOpened = false
-            searchEntered = false
-        }
-        if (!memberListConfirmed && tabs != null) {
-            // Some custom tab controls do not expose selected state.
-            // After explicitly clicking the member tab, require the member-list search
-            // control and no wall/gift selection before treating it as the card list.
+        if (tabs != null) {
+            // Reconfirm on every screen, never retain a stale member-page flag.
             memberListConfirmed = !wallContent && !wallSelected && !giftsSelected &&
-                (memberSelected || (memberTabPressed && search != null))
+                (memberSelected || search != null)
             if (!memberListConfirmed) {
-                if (topTabAttempts >= 3) {
-                    finish("無法確認已進入會員卡分頁，已停止")
+                if (memberTabPressed || searchOpened || scrolled > 0) {
+                    finish("未能確認會員卡分頁，已停止以避免反覆切換")
                     return
                 }
-                topTabAttempts++
-                if (click(tabs.member)) memberTabPressed = true
-                pause(1200)
+                memberTabPressed = true
+                if (!tap(tabs.member, window)) {
+                    finish("無法定位會員卡分頁，已停止")
+                    return
+                }
+                pause(1600)
                 return
             }
+        } else if (wallContent) {
+            finish("目前不是會員卡列表，已停止")
+            return
         }
-        // Search results are trusted only if opened from a confirmed member list.
         if (memberListConfirmed && (tabs != null || (searchOpened && searchEntered))) {
-            val matched = nodes.firstOrNull { labelMatches(it, names) && !it.isEditable }
-            if (matched != null && click(matched)) {
-                clickAttempted = true
-                pause()
+            val headerBottom = tabs?.let { bounds(it.member).bottom } ?: window.top + window.height() / 12
+            val matched = nodes.firstOrNull {
+                labelMatches(it, names) && !it.isEditable &&
+                    bounds(it).centerY() > headerBottom &&
+                    bounds(it).centerY() < window.top + window.height() * 85 / 100
+            }
+            if (matched != null) {
+                if (tap(matched, window)) {
+                    clickAttempted = true
+                    pause(1300)
+                } else finish("無法點擊指定會員卡，已停止")
                 return
             }
         }
         if (memberListConfirmed && tabs != null && !searchOpened) {
-            if (search != null && click(search)) {
+            // Prefer exact search icon; if it is inaccessible, scroll strictly vertically.
+            if (search != null && tap(search, window)) {
                 searchOpened = true
-                pause()
+                pause(1400)
                 return
             }
-            if (scrolled < 8) {
-                val scrollable = nodes.filter { it.isVisibleToUser && it.isScrollable }
-                    .maxByOrNull {
-                        val b = bounds(it)
-                        b.height().toLong() * b.width()
-                    }
-                if (scrollable != null && scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
-                    scrolled++
-                    pause(750)
-                    return
-                }
+            if (scrolled < 6 && verticalScroll(window, tabs)) {
+                scrolled++
+                pause(1000)
+                return
             }
+            finish("未找到指定會員卡，已停止")
+            return
         }
         if (memberListConfirmed && searchOpened && !searchEntered) {
             val field = nodes.firstOrNull {
                 it.isVisibleToUser && it.isEditable && !it.isPassword &&
-                (it.className?.toString()?.contains("EditText") == true)
+                it.className?.toString()?.contains("EditText") == true &&
+                bounds(it).centerY() < window.top + window.height() / 3
             }
             if (field != null) {
                 val args = Bundle().apply {
@@ -301,18 +323,16 @@ class OcardNavigationService : AccessibilityService() {
             }
             return
         }
-        if (tabs == null && !searchOpened && navAttempts < 2) {
-            // If the three top tabs cannot be identified, only use the bottom
-            // member-card navigation in a recognizable Ocard navigation bar.
+        if (tabs == null && !searchOpened && !memberListConfirmed && navAttempts == 0) {
             if (!has("探索", "Rewards", "錢包", "我的")) return
             val tab = nodes.filter {
                 labelMatches(it, listOf("會員卡", "会员卡")) &&
                     bounds(it).centerY() > window.top + window.height() * 3 / 4
             }.maxByOrNull { bounds(it).centerY() }
-            if (tab != null && click(tab)) {
-                memberListConfirmed = false
+            if (tab != null) {
                 navAttempts++
-                pause()
+                if (!tap(tab, window)) finish("無法開啟會員卡列表")
+                else pause(1500)
             }
         }
     }
