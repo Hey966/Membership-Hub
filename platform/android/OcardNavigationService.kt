@@ -48,6 +48,9 @@ class OcardNavigationService : AccessibilityService() {
     private var scrolled = 0
     private var navAttempts = 0
     private var backAttempts = 0
+    private var topTabAttempts = 0
+    private var memberTabPressed = false
+    private var memberListConfirmed = false
     private val tick = object : Runnable {
         override fun run() {
             if (names.isEmpty()) return
@@ -89,6 +92,9 @@ class OcardNavigationService : AccessibilityService() {
         scrolled = 0
         navAttempts = 0
         backAttempts = 0
+        topTabAttempts = 0
+        memberTabPressed = false
+        memberListConfirmed = false
         handler.postDelayed(tick, 700)
     }
     private fun stopRequest() {
@@ -135,6 +141,55 @@ class OcardNavigationService : AccessibilityService() {
         return false
     }
     private fun pause(ms: Long = 1100) { nextAction = SystemClock.uptimeMillis() + ms }
+    private fun bounds(n: AccessibilityNodeInfo): Rect =
+        Rect().also { n.getBoundsInScreen(it) }
+
+    // The top tab and the bottom navigation both say 會員卡.
+    // Identify the top tab by its alignment with 禮物券 and 品牌牆.
+    private data class HeaderTabs(
+        val member: AccessibilityNodeInfo,
+        val gifts: AccessibilityNodeInfo,
+        val wall: AccessibilityNodeInfo
+    )
+    private fun headerTabs(nodes: List<AccessibilityNodeInfo>, window: Rect): HeaderTabs? {
+        val member = nodes.filter { labelMatches(it, listOf("會員卡", "会员卡")) }
+        val gifts = nodes.filter { labelMatches(it, listOf("禮物券", "礼物券")) }
+        val wall = nodes.filter { labelMatches(it, listOf("品牌牆", "品牌墙")) }
+        val tolerance = (32 * resources.displayMetrics.density).toInt()
+        for (w in wall) {
+            val wb = bounds(w)
+            if (wb.isEmpty || wb.centerY() > window.top + window.height() / 3) continue
+            for (g in gifts) {
+                val gb = bounds(g)
+                if (gb.isEmpty || kotlin.math.abs(gb.centerY() - wb.centerY()) > tolerance ||
+                    gb.centerX() >= wb.centerX()) continue
+                for (m in member) {
+                    val mb = bounds(m)
+                    if (!mb.isEmpty && mb.centerX() < gb.centerX() &&
+                        kotlin.math.abs(mb.centerY() - wb.centerY()) <= tolerance) {
+                        return HeaderTabs(m, g, w)
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    // Selection can be attached to a text node or its clickable parent.
+    // Never accept a selected parent shared by more than one tab.
+    private fun selectedTab(node: AccessibilityNodeInfo, other: List<AccessibilityNodeInfo>): Boolean {
+        var candidate: AccessibilityNodeInfo? = node
+        repeat(3) {
+            val n = candidate ?: return false
+            if (n.packageName?.toString() != PACKAGE || !n.isVisibleToUser) return false
+            val b = bounds(n)
+            if (b.isEmpty || other.any { val r = bounds(it); b.contains(r.centerX(), r.centerY()) }) return false
+            if (n.isSelected || (n.isCheckable && n.isChecked)) return true
+            candidate = n.parent
+        }
+        return false
+    }
+
     private fun step() {
         if (SystemClock.uptimeMillis() < nextAction) return
         val root = rootInActiveWindow ?: return
@@ -144,11 +199,15 @@ class OcardNavigationService : AccessibilityService() {
         }
         seenOcard = true
         val nodes = collect(root)
+        val window = bounds(root)
+        if (window.isEmpty) return
         fun has(vararg labels: String) = nodes.any { labelMatches(it, labels.toList()) }
         val cardPage = has("品牌資訊", "品牌信息") && has("品牌動態", "品牌动态") && has("點數", "点数")
-        val listPage = has("會員卡", "会员卡") && has("品牌牆", "品牌墙") && has("禮物券", "礼物券")
         if (cardPage) {
-            if (nodes.any { labelMatches(it, names) }) {
+            val titleMatches = nodes.any {
+                labelMatches(it, names) && bounds(it).centerY() < window.top + window.height() / 4
+            }
+            if (titleMatches) {
                 finish("已開啟指定會員卡")
                 return
             }
@@ -163,8 +222,43 @@ class OcardNavigationService : AccessibilityService() {
             }
             return
         }
-        if (clickAttempted) return // Wait for detail confirmation; never tap another result.
-        if (listPage || (searchOpened && searchEntered)) {
+        if (clickAttempted) return // Wait for a matching card-detail page, never tap another result.
+
+        val tabs = headerTabs(nodes, window)
+        val search = nodes.firstOrNull {
+            labelMatches(it, listOf("搜尋", "搜索", "Search", "搜尋會員卡", "搜尋品牌")) &&
+                bounds(it).centerY() < window.top + window.height() / 3
+        }
+        val wallContent = has("其他品牌", "Ocard 合作品牌", "合作品牌")
+        val wallSelected = tabs?.let { selectedTab(it.wall, listOf(it.member, it.gifts)) } ?: false
+        val giftsSelected = tabs?.let { selectedTab(it.gifts, listOf(it.member, it.wall)) } ?: false
+        val memberSelected = tabs?.let { selectedTab(it.member, listOf(it.gifts, it.wall)) } ?: false
+
+        // Never search, scroll or select brands on the public brand wall or gift tab.
+        if (wallContent || wallSelected || giftsSelected) {
+            memberListConfirmed = false
+            searchOpened = false
+            searchEntered = false
+        }
+        if (!memberListConfirmed && tabs != null) {
+            // Some custom tab controls do not expose selected state.
+            // After explicitly clicking the member tab, require the member-list search
+            // control and no wall/gift selection before treating it as the card list.
+            memberListConfirmed = !wallContent && !wallSelected && !giftsSelected &&
+                (memberSelected || (memberTabPressed && search != null))
+            if (!memberListConfirmed) {
+                if (topTabAttempts >= 3) {
+                    finish("無法確認已進入會員卡分頁，已停止")
+                    return
+                }
+                topTabAttempts++
+                if (click(tabs.member)) memberTabPressed = true
+                pause(1200)
+                return
+            }
+        }
+        // Search results are trusted only if opened from a confirmed member list.
+        if (memberListConfirmed && (tabs != null || (searchOpened && searchEntered))) {
             val matched = nodes.firstOrNull { labelMatches(it, names) && !it.isEditable }
             if (matched != null && click(matched)) {
                 clickAttempted = true
@@ -172,21 +266,16 @@ class OcardNavigationService : AccessibilityService() {
                 return
             }
         }
-        if (listPage && !searchOpened) {
-            val search = nodes.firstOrNull {
-                labelMatches(it, listOf("搜尋", "搜索", "Search", "搜尋會員卡", "搜尋品牌"))
-            }
+        if (memberListConfirmed && tabs != null && !searchOpened) {
             if (search != null && click(search)) {
                 searchOpened = true
                 pause()
                 return
             }
             if (scrolled < 8) {
-                // Scroll only a visible container on the recognized card list.
                 val scrollable = nodes.filter { it.isVisibleToUser && it.isScrollable }
                     .maxByOrNull {
-                        val b = Rect()
-                        it.getBoundsInScreen(b)
+                        val b = bounds(it)
                         b.height().toLong() * b.width()
                     }
                 if (scrollable != null && scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
@@ -196,12 +285,11 @@ class OcardNavigationService : AccessibilityService() {
                 }
             }
         }
-        if (searchOpened && !searchEntered) {
+        if (memberListConfirmed && searchOpened && !searchEntered) {
             val field = nodes.firstOrNull {
                 it.isVisibleToUser && it.isEditable && !it.isPassword &&
                 (it.className?.toString()?.contains("EditText") == true)
             }
-            // Only type the fixed public brand name in the search UI we opened.
             if (field != null) {
                 val args = Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, names.first())
@@ -213,12 +301,16 @@ class OcardNavigationService : AccessibilityService() {
             }
             return
         }
-        if (!listPage && !searchOpened && navAttempts < 2) {
-            // Require a visible Ocard navigation area before using the member-card tab.
+        if (tabs == null && !searchOpened && navAttempts < 2) {
+            // If the three top tabs cannot be identified, only use the bottom
+            // member-card navigation in a recognizable Ocard navigation bar.
             if (!has("探索", "Rewards", "錢包", "我的")) return
-            val tab = nodes.filter { labelMatches(it, listOf("會員卡", "会员卡")) }
-                .maxByOrNull { val b = Rect(); it.getBoundsInScreen(b); b.centerY() }
+            val tab = nodes.filter {
+                labelMatches(it, listOf("會員卡", "会员卡")) &&
+                    bounds(it).centerY() > window.top + window.height() * 3 / 4
+            }.maxByOrNull { bounds(it).centerY() }
             if (tab != null && click(tab)) {
+                memberListConfirmed = false
                 navAttempts++
                 pause()
             }
