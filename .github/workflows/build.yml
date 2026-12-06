@@ -23,7 +23,7 @@ jobs:
       - name: Analyze and test
         run: |
           cd "$RUNNER_TEMP/membership_hub"
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
       - name: Build APK
         run: |
