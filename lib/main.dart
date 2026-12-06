@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'merchant.dart';
+import 'update_service.dart';
 
 void main()=>runApp(const HubApp());
 class HubApp extends StatelessWidget {
@@ -34,7 +35,8 @@ class _HubHomeState extends State<HubHome> {
   Map<String,int> counts={};
   String query='',category='全部',status='載入中';
   int tab=0;
-  bool ready=false,busy=false;
+  bool ready=false,busy=false,checkingUpdate=false;
+  String installedVersion='0.2.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -53,8 +55,46 @@ class _HubHomeState extends State<HubHome> {
       setState((){prefs=p;catalog=c;custom=mine;counts=usage;favorites=(p.getStringList('favorites')??[]).toSet();
       status=p.getString('updated')??'內建資料';ready=true;});
       final last=DateTime.tryParse(p.getString('updated')??'');
-      if(last==null||DateTime.now().difference(last)>=const Duration(days:1))await refresh(silent:true);
+      if(last==null||DateTime.now().difference(last)>=const Duration(days:1))refresh(silent:true);
+      checkUpdate(silent:true);
     }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
+  }
+  Future<void> checkUpdate({bool silent=false}) async {
+    if(checkingUpdate)return;
+    setState(()=>checkingUpdate=true);
+    try {
+      final installed=await UpdateService.installed();
+      if(!mounted)return;
+      setState(()=>installedVersion=installed.version);
+      final release=await UpdateService.latest();
+      if(!mounted)return;
+      if(release==null||!release.newerThan(int.tryParse(installed.buildNumber)??0)){
+        if(!silent)msg('目前沒有可用的新版本');
+        return;
+      }
+      final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('發現新版本'),
+        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('目前版本：v$installedVersion'),Text('最新版本：v${release.version}'),
+          const SizedBox(height:12),Text(release.notes.isEmpty?'版本更新':release.notes),
+          if(Platform.isIOS)const Padding(padding:EdgeInsets.only(top:12),child:Text('iOS 版本目前尚未簽署，不能直接安裝。可查看發布資訊。'))
+        ])),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('稍後')),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(Platform.isAndroid?'立即更新':'查看發布資訊'))]));
+      if(confirm!=true||!mounted)return;
+      if(!Platform.isAndroid){await openUrl(release.page);return;}
+      if(!await UpdateService.canInstall()){
+        if(!mounted)return;
+        final allow=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('允許安裝更新'),content:const Text('請允許 Membership Hub 安裝來源不明的應用程式。返回後再次點擊設定中的檢查更新。'),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('取消')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('前往設定'))]));
+        if(allow==true)await UpdateService.requestPermission();
+        return;
+      }
+      if(!mounted)return;
+      await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>_UpdateProgress(release:release));
+    }catch(_){if(!silent)msg('版本檢查失敗，請確認網路後再試');}
+    finally{if(mounted)setState(()=>checkingUpdate=false);}
   }
   Future<void> save() async {
     final p=prefs;if(p==null)return;
@@ -168,7 +208,8 @@ class _HubHomeState extends State<HubHome> {
         ListTile(title:const Text('更新商家資料'),subtitle:Text(status),onTap:busy?null:()=>refresh()),
         ListTile(title:const Text('新增自訂會員'),onTap:()=>edit()),
         const ListTile(title:Text('資料隱私'),subtitle:Text('收藏與自訂入口僅儲存在本機，不需登入。')),
-        const ListTile(title:Text('版本 0.1.0'),subtitle:Text('iOS 商家 APP 跳轉依已確認的 Universal Link。Android 以 APP 首頁為主。')),
+        ListTile(leading:const Icon(Icons.system_update),title:Text('檢查 APP 更新 · v$installedVersion'),subtitle:Text(checkingUpdate?'檢查中':'Android / iOS 同步版本'),onTap:checkingUpdate?null:()=>checkUpdate()),
+        const ListTile(title:Text('跳轉限制'),subtitle:Text('iOS 商家 APP 跳轉依已確認的 Universal Link。Android 以 APP 首頁為主。')),
       ]):SafeArea(child:Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(16,8,16,8),child:TextField(controller:search,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:'搜尋商家、簡稱或關鍵字',border:OutlineInputBorder(borderRadius:BorderRadius.circular(24)),suffixIcon:query.isNotEmpty?IconButton(onPressed:(){search.clear();setState(()=>query='');},icon:const Icon(Icons.clear)):null))),
         SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:cats.map((c)=>Padding(padding:const EdgeInsets.all(4),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c)))).toList())),
@@ -182,4 +223,27 @@ class _HubHomeState extends State<HubHome> {
         ]))
       ])));
   }
+}
+
+class _UpdateProgress extends StatefulWidget {
+  final ReleaseInfo release;
+  const _UpdateProgress({required this.release});
+  @override State<_UpdateProgress> createState()=>_UpdateProgressState();
+}
+class _UpdateProgressState extends State<_UpdateProgress> {
+  double? progress;
+  String status='下載並驗證 APK…';
+  bool done=false;
+  @override void initState(){super.initState();run();}
+  Future<void> run() async {
+    try {
+      await UpdateService.downloadAndInstall(widget.release,(p){if(mounted)setState(()=>progress=p);});
+      if(mounted)setState((){done=true;status='已開啟系統安裝視窗，請確認安裝。若簽署不同，系統會拒絕覆蓋。';});
+    }catch(_){if(mounted)setState((){done=true;status='下載、驗證或開啟安裝失敗。請稍後重試。';});}
+  }
+  @override Widget build(BuildContext context)=>PopScope(canPop:done,child:AlertDialog(
+    title:const Text('APP 更新'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      Text(status),if(!done)...[const SizedBox(height:16),LinearProgressIndicator(value:progress),
+      if(progress!=null)Text('${(progress!*100).clamp(0,100).toStringAsFixed(0)}%')]]),
+    actions:[if(done)TextButton(onPressed:()=>Navigator.pop(context),child:const Text('關閉'))]));
 }
