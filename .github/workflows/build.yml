@@ -10,10 +10,14 @@ on:
         description: Sign the Android App Bundle for Google Play (main only)
         type: boolean
         default: false
+      internal_testing_only:
+        description: Skip the public document check for a Play internal testing build (not for review or production)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: store-${{ github.ref }}-${{ inputs.build_play_submission || false }}
+  group: store-${{ github.ref }}-${{ inputs.build_play_submission || false }}-${{ inputs.internal_testing_only || false }}
   cancel-in-progress: true
 env:
   PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
@@ -38,6 +42,7 @@ jobs:
         if: inputs.build_play_submission
         env:
           PLAY_APP_SIGNING_SHA256: ${{ vars.PLAY_APP_SIGNING_SHA256 }}
+          INTERNAL_TESTING_ONLY: ${{ inputs.internal_testing_only }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != refs/heads/main ]]; then
@@ -50,7 +55,16 @@ jobs:
             echo "::error::Register the existing app signing key in Play Console, then set PLAY_APP_SIGNING_SHA256 to the Play app signing certificate."
             exit 1
           fi
-          dart tools/check_store_documents.dart
+          if [[ "$INTERNAL_TESTING_ONLY" == true ]]; then
+            echo "::warning::Public document check skipped. Upload this bundle to Play internal testing only; build again with the check for review or production."
+          else
+            dart tools/check_store_documents.dart
+          fi
+      - name: Reject the internal testing option without Play signing
+        if: inputs.internal_testing_only && !inputs.build_play_submission
+        run: |
+          echo "::error::Select Play signing together with the internal testing option."
+          exit 1
       - uses: gradle/actions/setup-gradle@v4
       - name: Prepare and test
         run: |
@@ -82,12 +96,12 @@ jobs:
         run: |
           bash tools/sign_play_bundle.sh \
             "$RUNNER_TEMP/membership_store/build/app/outputs/bundle/release/app-release.aab" \
-            "$RUNNER_TEMP/Membership-Hub-Play.aab"
+            "$RUNNER_TEMP/${{ inputs.internal_testing_only && 'Membership-Hub-Play-internal-testing' || 'Membership-Hub-Play' }}.aab"
       - uses: actions/upload-artifact@v4
         if: inputs.build_play_submission
         with:
-          name: Membership-Hub-Google-Play
-          path: ${{ runner.temp }}/Membership-Hub-Play.aab
+          name: ${{ inputs.internal_testing_only && 'Membership-Hub-Google-Play-internal-testing' || 'Membership-Hub-Google-Play' }}
+          path: ${{ runner.temp }}/${{ inputs.internal_testing_only && 'Membership-Hub-Play-internal-testing' || 'Membership-Hub-Play' }}.aab
           if-no-files-found: error
 
   ios:
