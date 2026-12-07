@@ -2,6 +2,8 @@ name: Build store releases
 on:
   push:
     branches: [main, feature/v2.0.0]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       build_play_submission:
