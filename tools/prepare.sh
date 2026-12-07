@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:?Pass an empty build directory}"
 PROFILE="${2:-github}"
-[[ "$PROFILE" == github || "$PROFILE" == store ]] || { echo "Unknown distribution profile"; exit 1; }
+[[ "$PROFILE" == github || "$PROFILE" == store || "$PROFILE" == store-test ]] || { echo "Unknown distribution profile"; exit 1; }
 mkdir -p "$TARGET"
 flutter create --no-pub --platforms=android,ios --org com.hey966 --project-name membership_hub "$TARGET"
 rm -rf "$TARGET/test"
@@ -24,7 +24,8 @@ cp "$ROOT/platform/android/ocard_navigation.xml" "$TARGET/android/app/src/main/r
 python3 - "$TARGET" "$ROOT/assets/merchants.json" "$PROFILE" <<'PY'
 import json, os, pathlib, sys, xml.etree.ElementTree as ET, plistlib, shutil, urllib.parse
 target=pathlib.Path(sys.argv[1])
-store=sys.argv[3]=='store'
+store=sys.argv[3] in ('store','store-test')
+store_test=sys.argv[3]=='store-test'
 manifest=target/'android/app/src/main/AndroidManifest.xml'
 ns='http://schemas.android.com/apk/res/android'
 ET.register_namespace('android',ns)
@@ -88,39 +89,42 @@ if store:
     assert 'OcardNavigationService' not in source
     assert 'installUpdate' not in source and 'requestInstallPermission' not in source
     activity.write_text(source)
-    repo=pathlib.Path(sys.argv[2]).resolve().parent.parent
-    shutil.copy(repo/'platform/android/StorePro.kt',kotlin/'StorePro.kt')
-    hook='// Store profile registers its read-only billing channel here.'
-    assert source.count(hook)==1
-    activity.write_text(source.replace(hook,'StorePro.register(this,flutterEngine.dartExecutor.binaryMessenger)'))
-    gradle=target/'android/app/build.gradle.kts'
-    with gradle.open('a') as f:
-        f.write('\ndependencies { implementation("com.android.billingclient:billing:8.2.1") }\n')
-    endpoint=os.environ.get('PLAY_SANDBOX_VERIFIER','')
-    if endpoint:
-        u=urllib.parse.urlsplit(endpoint)
-        if u.scheme!='https' or not u.hostname or u.username or u.password or u.port or u.query or u.fragment or u.path!='/api/verify-pro':
-            raise ValueError('Invalid sandbox verifier HTTPS endpoint')
-    resources=ET.Element('resources')
-    ET.SubElement(resources,'string',{'name':'pro_test_verifier','translatable':'false'}).text=endpoint
-    ET.ElementTree(resources).write(values/'pro_test_verifier.xml',encoding='utf-8')
-    delegate=target/'ios/Runner/AppDelegate.swift'
-    swift=delegate.read_text()
-    hook='        smartChannel = channel'
-    assert swift.count(hook)==1
-    delegate.write_text(swift.replace(hook,hook+'\n        Self.registerProStore(registrar.messenger())')+'\n'+(repo/'platform/ios/StorePro.swift').read_text())
+    if store_test:
+        repo=pathlib.Path(sys.argv[2]).resolve().parent.parent
+        shutil.copy(repo/'platform/android/StorePro.kt',kotlin/'StorePro.kt')
+        hook='// Store profile registers its read-only billing channel here.'
+        assert source.count(hook)==1
+        activity.write_text(source.replace(hook,'StorePro.register(this,flutterEngine.dartExecutor.binaryMessenger)'))
+        gradle=target/'android/app/build.gradle.kts'
+        with gradle.open('a') as f:
+            f.write('\ndependencies { implementation("com.android.billingclient:billing:8.2.1") }\n')
+        endpoint=os.environ.get('PLAY_SANDBOX_VERIFIER','')
+        if endpoint:
+            u=urllib.parse.urlsplit(endpoint)
+            if u.scheme!='https' or not u.hostname or u.username or u.password or u.port or u.query or u.fragment or u.path!='/api/verify-pro':
+                raise ValueError('Invalid sandbox verifier HTTPS endpoint')
+        resources=ET.Element('resources')
+        ET.SubElement(resources,'string',{'name':'pro_test_verifier','translatable':'false'}).text=endpoint
+        ET.ElementTree(resources).write(values/'pro_test_verifier.xml',encoding='utf-8')
+        delegate=target/'ios/Runner/AppDelegate.swift'
+        swift=delegate.read_text()
+        hook='        smartChannel = channel'
+        assert swift.count(hook)==1
+        delegate.write_text(swift.replace(hook,hook+'\n        Self.registerProStore(registrar.messenger())')+'\n'+(repo/'platform/ios/StorePro.swift').read_text())
     (kotlin/'OcardNavigationService.kt').unlink()
     (xml/'ocard_navigation.xml').unlink()
     (xml/'update_paths.xml').unlink()
     (values/'ocard_navigation_strings.xml').unlink()
-    (target/'lib/build_profile.dart').write_text('bool get storeBuild => true;\n')
-else:
-    (target/'lib/build_profile.dart').write_text('bool get storeBuild => false;\n')
+(target/'lib/build_profile.dart').write_text(
+    f'bool get storeBuild => {str(store).lower()};\n'
+    f'bool get storeTestBuild => {str(store_test).lower()};\n')
+
 tree.write(manifest,encoding='utf-8',xml_declaration=True)
 info=target/'ios/Runner/Info.plist'
 with info.open('rb') as f: plist=plistlib.load(f)
 plist['CFBundleDisplayName']='Membership Hub'
 plist['NSFaceIDUsageDescription']='使用 Face ID 或裝置密碼解鎖本機會員錢包。'
+plist['NSCameraUsageDescription']='掃描靜態會員條碼。 Scan static membership barcodes.'
 with info.open('wb') as f: plistlib.dump(plist,f)
 # Keychain sharing entitlement for signed iOS builds; unsigned CI remains unchanged.
 entitlements=target/'ios/Runner/Wallet.entitlements'
