@@ -1,14 +1,35 @@
 name: Build mobile
 on:
   push:
-    branches: [main, feature/pro-1.7.0, feature/v1.8.0, feature/v1.9.0]
+    branches: [main, feature/pro-1.7.0, feature/v1.8.0, feature/v1.9.0, feature/v2.0.0]
   workflow_dispatch:
+    inputs:
+      check_store_documents:
+        description: Verify the configured public store document URLs
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: mobile-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  store_documents:
+    if: inputs.check_store_documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Verify public store pages
+        env:
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+          TERMS_OF_SERVICE_URL: ${{ vars.TERMS_OF_SERVICE_URL }}
+          SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+        run: dart tools/check_store_documents.dart
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -143,18 +164,19 @@ jobs:
         env:
           PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
           SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+          TERMS_OF_SERVICE_URL: ${{ vars.TERMS_OF_SERVICE_URL }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/membership_store"
           flutter test
-          flutter build apk --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
+          flutter build apk --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL" --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL"
           APK="$RUNNER_TEMP/membership_store/build/app/outputs/flutter-apk/app-release.apk"
           ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f | sort -V | tail -n 1)"
           test -n "$ANALYZER"
           "$ANALYZER" manifest print "$APK" > "$RUNNER_TEMP/store-manifest.xml"
           python3 "$GITHUB_WORKSPACE/tools/check_store_manifest.py" "$RUNNER_TEMP/store-manifest.xml"
           test "$("$ANALYZER" manifest application-id "$APK")" = com.hey966.membership_hub
-          flutter build appbundle --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
+          flutter build appbundle --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL" --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL"
       - uses: actions/upload-artifact@v4
         with:
           name: Membership-Hub-store-AAB-CI-only
@@ -180,11 +202,12 @@ jobs:
           PREVIEW_INSTALL_ID: ${{ github.run_id }}_${{ github.run_attempt }}
           PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
           SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+          TERMS_OF_SERVICE_URL: ${{ vars.TERMS_OF_SERVICE_URL }}
         run: |
           set -euo pipefail
           bash tools/prepare.sh "$RUNNER_TEMP/membership_preview" preview
           cd "$RUNNER_TEMP/membership_preview"
-          flutter build apk --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
+          flutter build apk --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL" --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL"
           APK="$RUNNER_TEMP/membership_preview/build/app/outputs/flutter-apk/app-release.apk"
           ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f | sort -V | tail -n 1)"
           test "$("$ANALYZER" manifest application-id "$APK")" = "com.hey966.membership_hub.preview.r$PREVIEW_INSTALL_ID"
@@ -209,10 +232,11 @@ jobs:
         env:
           PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
           SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+          TERMS_OF_SERVICE_URL: ${{ vars.TERMS_OF_SERVICE_URL }}
         run: |
           bash tools/prepare.sh "$RUNNER_TEMP/membership_ios_store" store
           cd "$RUNNER_TEMP/membership_ios_store"
-          flutter build ios --release --no-codesign --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
+          flutter build ios --release --no-codesign --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL" --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL"
   publish:
     needs: [android, ios, store_android, store_ios, preview_android]
     if: needs.android.outputs.signed == 'true' && github.ref == 'refs/heads/main'

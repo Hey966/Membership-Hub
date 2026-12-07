@@ -12,4 +12,5 @@ String? publicSupportLink(String value) {
 }
 
 final privacyPolicyUrl = publicSupportLink(const String.fromEnvironment('PRIVACY_POLICY_URL'));
+final termsOfServiceUrl = publicSupportLink(const String.fromEnvironment('TERMS_OF_SERVICE_URL'));
 final supportUrl = publicSupportLink(const String.fromEnvironment('SUPPORT_URL'));
