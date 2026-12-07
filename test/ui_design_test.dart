@@ -36,10 +36,8 @@ void main(){
     final current=entries.first['version'] as String;
     final prior=entries[1]['version'] as String;
     final manifest=File('pubspec.yaml').readAsStringSync();
-    final version=RegExp(r'^version:\s*(\d+\.\d+\.\d+)\+\d+\s*
-  });
-}
-,multiLine:true).firstMatch(manifest)?.group(1);
+    final versionLine=manifest.split('\n').firstWhere((line)=>line.startsWith('version:'));
+    final version=versionLine.substring('version:'.length).trim().split('+').first;
     expect(current,version);
     expect(prior,isNot(current));
     await tester.pumpWidget(MaterialApp(theme:HubDesign.theme(Brightness.light),home:HistoryPage(version:current)));
