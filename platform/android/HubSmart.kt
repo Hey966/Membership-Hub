@@ -26,10 +26,19 @@ object HubSmart {
     private fun manager(c: Context) = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private fun preferences(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun alarmManager(c: Context) = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    fun english(c: Context): Boolean = preferences(c).getBoolean("english",false)
+    fun setLanguage(c: Context, en: Boolean): Boolean {
+        if(!preferences(c).edit().putBoolean("english",en).commit()) return false
+        channel(c)
+        val manager=AppWidgetManager.getInstance(c)
+        val ids=manager.getAppWidgetIds(android.content.ComponentName(c,HubWidget::class.java))
+        HubWidget().onUpdate(c,manager,ids)
+        return true
+    }
 
     private fun channel(c: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
-            manager(c).createNotificationChannel(NotificationChannel(CHANNEL, "會員到期提醒", NotificationManager.IMPORTANCE_DEFAULT))
+            manager(c).createNotificationChannel(NotificationChannel(CHANNEL, if(english(c)) "Expiry reminders" else "會員到期提醒", NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
     fun allowed(c: Context): Boolean {
@@ -89,7 +98,7 @@ object HubSmart {
                     val builder=if(Build.VERSION.SDK_INT>=26) Notification.Builder(c,CHANNEL) else Notification.Builder(c)
                     val notification=builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                         .setContentTitle("Membership Hub")
-                        .setContentText("有會員或優惠到期提醒，請開啟 APP 查看。")
+                        .setContentText(if(english(c)) "A membership or offer is due. Open the app to view." else "有會員或優惠到期提醒，請開啟 APP 查看。")
                         .setVisibility(Notification.VISIBILITY_PRIVATE)
                         .setContentIntent(launch(c,"reminders",9402)).setAutoCancel(true).build()
                     manager(c).notify(9403,notification)
@@ -110,6 +119,8 @@ class HubWidget: AppWidgetProvider() {
     override fun onUpdate(context: Context,manager: AppWidgetManager,ids: IntArray) {
         for(id in ids) {
             val view=RemoteViews(context.packageName,R.layout.hub_widget)
+            view.setTextViewText(R.id.hub_widget_wallet,if(HubSmart.english(context)) "Wallet" else "會員錢包")
+            view.setTextViewText(R.id.hub_widget_reminders,if(HubSmart.english(context)) "Reminders" else "到期提醒")
             view.setOnClickPendingIntent(R.id.hub_widget_wallet,HubSmart.launch(context,"wallet",9501))
             view.setOnClickPendingIntent(R.id.hub_widget_reminders,HubSmart.launch(context,"reminders",9502))
             manager.updateAppWidget(id,view)

@@ -1,0 +1,21 @@
+# v1.6.0 商店上架準備
+
+## 編譯分流
+- GitHub 版：bash tools/prepare.sh <target> github（預設）。保留現有固定 APK 簽署、權限引導、Ocard 手動發起導航與回報。
+- 商店候選版：bash tools/prepare.sh <target> store。生成 storeBuild=true；禁用 GitHub 更新檢查與下載安裝、無障礙自動跳轉；移除 Android REQUEST_INSTALL_PACKAGES、AccessibilityService、服務 XML、APK 專用 FileProvider 與對應原生 handlers。使用商家正常入口、官方入會網頁或商店連結。不可改用其他方法繞過限制。
+- CI 商店候選版不傳 FEEDBACK_ENDPOINT，回報按鈕顯示未啟用，待正式隱私政策與處理程序核准後才接通。原 GitHub 版回報維持不變。
+- Android 候選 APK 檢查實際 manifest，並編譯 AAB（僅 CI 測試產物，非正式商店簽署）。原正式 GitHub APK 仍使用既有 signing secret，不應把測試 AAB 當正式版。
+- iOS 仍僅未簽署 GitHub ZIP，需 Apple Developer 身分、Bundle ID、簽署、實機驗證及 App Store Connect 設定。store profile 可生成 iOS 專案，尚未完成商店候選 iOS CI 或簽署。
+
+## 發布前檢查（尚未全數完成）
+- 確認營運者法律身分、正式聯絡方式、隱私政策網址、服務條款、回報保存期限與資料當事人權利請求處理。
+- 確認各商家及 Ocard 條款、商標指示性使用、必要書面授權。商店版不宣稱第三方合作。
+- Google Play Data safety、內容分級、目標 SDK、權限、封閉測試、商店素材、簽署及正式審核；Apple App Privacy、最低功能、加密出口問卷、簽署與審查。
+- 實機檢查繁中/English、文字放大、通知/Widget、錢包鎖定與還原、商店版 Ocard 手動入口、回報停用、更新流程與資料保留。
+- 付費仍延後，待營運資格、法規及商店內購驗證完成。沒有正式上架或審核通過的承諾。
+
+## 參考來源（2026-12-07 檢視）
+- Google Play Device and Network Abuse: https://support.google.com/googleplay/android-developer/answer/16559646
+- AccessibilityService API: https://support.google.com/googleplay/android-developer/answer/10964491
+- Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
+- 台灣個人資料保護法: https://law.moj.gov.tw/LawClass/LawAll.aspx?Pcode=I0050021

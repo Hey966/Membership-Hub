@@ -85,3 +85,6 @@ Ocard 測試新增本機流程診斷，不傳輸或儲存畫面內容。若停�
 
 ## v1.5.0 智慧會員管理
 加入本機到期提醒、自訂群組、使用統計及 Android 桌面小工具。詳見 [智慧管理與測試](docs/smart-management.md)。
+
+## v1.6.0 雙語、功能說明與上架準備
+設定 → 外觀與顯示可選繁中、English 或跟隨系統；設定及各功能頁提供操作說明。商店候選版與 GitHub 版採獨立編譯設定。詳見 [商店上架準備](docs/store-readiness.md) 及 [隱私與使用條款草案](docs/privacy-terms-draft.md)。尚未送審。

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:membership_hub/hub_ui.dart';
 import 'package:membership_hub/maintenance.dart';
+import 'package:membership_hub/hub_language.dart';
 
 void main(){
+  setUp(()=>hubLanguage.value='zh-TW');
   for(final brightness in Brightness.values){
     testWidgets('design renders at narrow width and large font '+brightness.name,(tester) async {
       tester.view.physicalSize=const Size(320,640);

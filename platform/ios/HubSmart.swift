@@ -13,6 +13,9 @@ import UserNotifications
         smartChannel = channel
         channel.setMethodCallHandler { call, result in
             switch call.method {
+            case "setLanguage":
+                UserDefaults.standard.set(call.arguments as? Bool ?? false, forKey: "hubNotificationEnglish")
+                result(true)
             case "notificationStatus":
                 Self.allowed { value in DispatchQueue.main.async { result(value) } }
             case "requestNotifications":
@@ -50,7 +53,7 @@ import UserNotifications
                 for ms in future {
                     let content = UNMutableNotificationContent()
                     content.title = "Membership Hub"
-                    content.body = "有會員或優惠到期提醒，請開啟 APP 查看。"
+                    content.body = UserDefaults.standard.bool(forKey: "hubNotificationEnglish") ? "A membership or offer is due. Open the app to view." : "有會員或優惠到期提醒，請開啟 APP 查看。"
                     content.sound = .default
                     let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, Double(ms) / 1000 - Date().timeIntervalSince1970), repeats: false)
                     let request = UNNotificationRequest(identifier: prefix + String(ms), content: content, trigger: trigger)

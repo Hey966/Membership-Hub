@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'build_profile.dart';
 
 class ReleaseInfo {
   final String version, notes, apkUrl, sha256, page;
@@ -36,6 +37,7 @@ class UpdateService {
     return (version:match.group(1)!,build:int.parse(match.group(2)!));
   }
   static Future<({String version, int build})> sourceVersion() async {
+    if(storeBuild)throw UnsupportedError('Store updates only');
     final uri=Uri.parse('https://raw.githubusercontent.com/Hey966/Membership-Hub/main/pubspec.yaml')
       .replace(queryParameters:{'t':DateTime.now().millisecondsSinceEpoch.toString()});
     final r=await http.get(uri,headers:{'Cache-Control':'no-cache'}).timeout(const Duration(seconds:12));
@@ -43,6 +45,7 @@ class UpdateService {
     return parseSourceVersion(utf8.decode(r.bodyBytes));
   }
   static Future<ReleaseInfo?> latest() async {
+    if(storeBuild)return null;
     final r=await http.get(Uri.parse(api),headers:{'Accept':'application/vnd.github+json'}).timeout(const Duration(seconds:12));
     if(r.statusCode==404)return null;
     if(r.statusCode!=200)throw const HttpException('Release lookup failed');
@@ -63,9 +66,10 @@ class UpdateService {
     if(response.statusCode!=200||response.bodyBytes.length>64000)throw const FormatException('Invalid manifest');
     return ReleaseInfo.parse(jsonDecode(utf8.decode(response.bodyBytes)) as Map<String,dynamic>,tag,j['html_url'] as String);
   }
-  static Future<bool> canInstall() async => await channel.invokeMethod<bool>('canInstallUpdates')??false;
-  static Future<void> requestPermission() async {await channel.invokeMethod<void>('requestInstallPermission');}
+  static Future<bool> canInstall() async => !storeBuild&&(await channel.invokeMethod<bool>('canInstallUpdates')??false);
+  static Future<void> requestPermission() async {if(storeBuild)return;await channel.invokeMethod<void>('requestInstallPermission');}
   static Future<void> downloadAndInstall(ReleaseInfo release,void Function(double?) progress) async {
+    if(storeBuild)throw UnsupportedError('Store updates only');
     final dir=await getTemporaryDirectory();
     final file=File('${dir.path}/membership-update.apk');
     final client=http.Client();

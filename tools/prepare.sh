@@ -2,6 +2,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:?Pass an empty build directory}"
+PROFILE="${2:-github}"
+[[ "$PROFILE" == github || "$PROFILE" == store ]] || { echo "Unknown distribution profile"; exit 1; }
 mkdir -p "$TARGET"
 flutter create --no-pub --platforms=android,ios --org com.hey966 --project-name membership_hub "$TARGET"
 rm -rf "$TARGET/test"
@@ -19,9 +21,10 @@ cp "$ROOT/platform/android/hub_widget_background.xml" "$ROOT/platform/android/hu
 cp "$ROOT/platform/ios/HubSmart.swift" "$TARGET/ios/Runner/AppDelegate.swift"
 mkdir -p "$TARGET/android/app/src/main/res/xml"
 cp "$ROOT/platform/android/ocard_navigation.xml" "$TARGET/android/app/src/main/res/xml/ocard_navigation.xml"
-python3 - "$TARGET" "$ROOT/assets/merchants.json" <<'PY'
+python3 - "$TARGET" "$ROOT/assets/merchants.json" "$PROFILE" <<'PY'
 import json, pathlib, sys, xml.etree.ElementTree as ET, plistlib
 target=pathlib.Path(sys.argv[1])
+store=sys.argv[3]=='store'
 manifest=target/'android/app/src/main/AndroidManifest.xml'
 ns='http://schemas.android.com/apk/res/android'
 ET.register_namespace('android',ns)
@@ -67,6 +70,31 @@ queries=root.find('queries')
 if queries is None: queries=ET.SubElement(root,'queries')
 for m in json.loads(pathlib.Path(sys.argv[2]).read_text()):
     if m.get('androidPackage'): ET.SubElement(queries,'package',{f'{{{ns}}}name':m['androidPackage']})
+if store:
+    # Physically omit the Android accessibility and APK installer surfaces.
+    for child in list(root):
+        if child.tag=='uses-permission' and child.get(f'{{{ns}}}name')=='android.permission.REQUEST_INSTALL_PACKAGES':
+            root.remove(child)
+    app.remove(service)
+    app.remove(provider)
+    kotlin=target/'android/app/src/main/kotlin/com/hey966/membership_hub'
+    activity=kotlin/'MainActivity.kt'
+    source=activity.read_text()
+    start=source.index('            if (call.method == "ocardNavigationDiagnostic")')
+    end=source.index('            if (call.method == "openPlayStore")',start)
+    source=source[:start]+source[end:]
+    for line in ['import android.provider.Settings','import androidx.core.content.FileProvider','import java.io.File']:
+        source=source.replace(line+'\n','')
+    assert 'OcardNavigationService' not in source
+    assert 'installUpdate' not in source and 'requestInstallPermission' not in source
+    activity.write_text(source)
+    (kotlin/'OcardNavigationService.kt').unlink()
+    (xml/'ocard_navigation.xml').unlink()
+    (xml/'update_paths.xml').unlink()
+    (values/'ocard_navigation_strings.xml').unlink()
+    (target/'lib/build_profile.dart').write_text('bool get storeBuild => true;\n')
+else:
+    (target/'lib/build_profile.dart').write_text('bool get storeBuild => false;\n')
 tree.write(manifest,encoding='utf-8',xml_declaration=True)
 info=target/'ios/Runner/Info.plist'
 with info.open('rb') as f: plist=plistlib.load(f)

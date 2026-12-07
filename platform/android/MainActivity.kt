@@ -35,6 +35,7 @@ class MainActivity: FlutterFragmentActivity() {
             try {
                 when(call.method) {
                     "notificationStatus" -> result.success(HubSmart.allowed(this))
+                    "setLanguage" -> result.success(HubSmart.setLanguage(this,call.arguments == true))
                     "requestNotifications" -> {
                         if(HubSmart.allowed(this))result.success(true)
                         else if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
