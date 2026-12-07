@@ -121,6 +121,7 @@ info=target/'ios/Runner/Info.plist'
 with info.open('rb') as f: plist=plistlib.load(f)
 plist['CFBundleDisplayName']='Membership Hub'
 plist['NSFaceIDUsageDescription']='使用 Face ID 或裝置密碼解鎖本機會員錢包。'
+plist['NSCameraUsageDescription']='掃描靜態會員條碼。 Scan static membership barcodes.'
 with info.open('wb') as f: plistlib.dump(plist,f)
 # Keychain sharing entitlement for signed iOS builds; unsigned CI remains unchanged.
 entitlements=target/'ios/Runner/Wallet.entitlements'

@@ -15,6 +15,20 @@ Barcode walletBarcode(String format)=>switch(format){
   'EAN13'=>Barcode.ean13(),'EAN8'=>Barcode.ean8(),'QR Code'=>Barcode.qrCode(),
   _=>throw const FormatException('format')
 };
+bool validWalletBarcode(String format,String data){
+  if(!walletFormats.contains(format)||data.isEmpty||data.length>(format=='QR Code'?256:48)||
+     data.trim()!=data||RegExp(r'[\x00-\x1f\x7f]').hasMatch(data))return false;
+  if(format=='EAN13'||format=='EAN8'){
+    final length=format=='EAN13'?13:8;
+    if(data.length!=length||!RegExp(r'^\d+$').hasMatch(data))return false;
+    var sum=0;
+    for(var i=length-2;i>=0;i--){
+      sum+=int.parse(data[i])*((length-2-i).isEven?3:1);
+    }
+    if((10-sum%10)%10!=int.parse(data[length-1]))return false;
+  }
+  return walletBarcode(format).isValid(data);
+}
 class WalletCard {
   final String id,name,format,data,color,symbol;
   const WalletCard({required this.id,required this.name,required this.format,required this.data,this.color='default',this.symbol='default'});
@@ -27,16 +41,7 @@ class WalletCard {
     if(color is! String||!walletColors.contains(color)||symbol is! String||!walletSymbols.contains(symbol))throw const FormatException('style');
     final id=value['id'],name=value['name'],format=value['format'],data=value['data'];
     if(id is! String||!RegExp(r'^[a-f0-9]{32}$').hasMatch(id)||name is! String||name.trim().isEmpty||name.length>80||
-       format is! String||!walletFormats.contains(format)||data is! String||data.isEmpty||data.length>(format=='QR Code'?256:48)||
-       data.trim()!=data||RegExp(r'[\x00-\x1f\x7f]').hasMatch(data))throw const FormatException('card');
-    if(format=='EAN13'||format=='EAN8'){
-      final n=format=='EAN13'?13:8;
-      if(data.length!=n||!RegExp(r'^\d+$').hasMatch(data))throw const FormatException('EAN length');
-      var sum=0;
-      for(var i=n-2;i>=0;i--){sum+=int.parse(data[i])*((n-2-i).isEven?3:1);}
-      if((10-sum%10)%10!=int.parse(data[n-1]))throw const FormatException('EAN checksum');
-    }
-    if(!walletBarcode(format).isValid(data))throw const FormatException('barcode');
+       format is! String||data is! String||!validWalletBarcode(format,data))throw const FormatException('card');
     return WalletCard(id:id,name:name.trim(),format:format,data:data,color:color,symbol:symbol);
   }
   static String newId(){
@@ -44,6 +49,9 @@ class WalletCard {
     return List.generate(16,(_)=>r.nextInt(256).toRadixString(16).padLeft(2,'0')).join();
   }
 }
+bool hasDuplicateWalletCode(Iterable<WalletCard> cards,WalletCard candidate)=>cards.any(
+  (card)=>card.id!=candidate.id&&card.format==candidate.format&&card.data==candidate.data,
+);
 String encodeWallet(List<WalletCard> cards)=>jsonEncode(cards.map((c)=>c.toJson()).toList());
 List<WalletCard> decodeWallet(String raw){
   if(utf8.encode(raw).length>walletMaxBytes)throw const FormatException('size');

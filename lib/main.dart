@@ -68,7 +68,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
   String query='',category='全部',status='載入中',routeFilter='全部',sortMode='常用';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false,permissionSetupOpen=false,gridView=false;
-  String installedVersion='1.7.0';
+  String installedVersion='1.8.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){

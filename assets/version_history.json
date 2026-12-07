@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.8.0",
+    "changes": "會員錢包掃碼、圖片辨識及重複條碼提示",
+    "method": "使用裝置本機辨識，確認後才存入錢包。開發測試階段。",
+    "changesEn": "Wallet barcode scanning, image detection and duplicate warnings",
+    "methodEn": "Barcode detection runs on the device. Review the result before saving it. Development build."
+  },
+  {
     "version": "1.7.0",
     "changes": "Pro 卡片個人化、多標籤、統計、提醒、小工具與批次管理",
     "method": "GitHub 版提供免費預覽。商店候選版驗證並恢復測試資格。目前未開放交易。",
