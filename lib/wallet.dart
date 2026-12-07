@@ -12,6 +12,8 @@ import 'wallet_data.dart';
 import 'wallet_lifecycle.dart';
 import 'pro_access.dart';
 import 'wallet_scan.dart';
+import 'app_backup.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
@@ -25,6 +27,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   WalletCard? _selected;
   Uint8List? _pendingBackup;
   WalletScan? _pendingScan;
+  bool _pendingFullBackup=false,_appRestoreInProgress=false;
   final _name=TextEditingController(),_data=TextEditingController(),_pass=TextEditingController(),_confirm=TextEditingController();
   String _format='Code128',_mode='list',_error='';
   String _color='default',_symbol='default';
@@ -74,10 +77,11 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
       if(!mounted||session!=_session)return;
       if(!resumed){_notice(t('驗證成功，但 APP 尚未回到前景。請返回錢包並重新解鎖。'));return;}
       _authenticating=false;
+      await recoverAppRestore(await SharedPreferences.getInstance(),_store);
       final cards=await _store.read();
       if(!mounted||session!=_session)return;
       if(!_foreground){_lock();_notice(t('APP 已離開前景，請重新解鎖。'));return;}
-      setState((){_cards=cards;_mode=_pendingBackup==null?'list':'restore';});
+      setState((){_cards=cards;_mode=_pendingBackup==null?'list':_pendingFullBackup?'full-restore':'restore';});
       final scan=_pendingScan;
       _pendingScan=null;
       if(scan!=null)_edit(scan:scan);
@@ -159,37 +163,40 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
       await _write(next);
     }catch(_){_notice(t('請檢查名稱、條碼格式、長度、檢查碼與使用確認。最多保存 100 張。'));}
   }
-  Future<void> _export() async {
+  Future<void> _export({bool full=false}) async {
     if(_busy||_cards==null)return;
     final password=_pass.text;
     if(password.length<12||password.length>128||password!=_confirm.text){_notice(t('請輸入相同的備份密碼（12 至 128 字元）。'));return;}
     final session=_session;final cards=List<WalletCard>.of(_cards!);
     setState(()=>_busy=true);
     try{
-      final bytes=await WalletBackup.encrypt(cards,password);
+      final bytes=full
+        ?await AppBackup.snapshot(await SharedPreferences.getInstance(),cards).encrypt(password)
+        :await WalletBackup.encrypt(cards,password);
       if(!mounted||session!=_session||!_foreground)return;
       _lock();
-      final result=await FilePicker.saveFile(fileName:'membership-wallet-'+DateTime.now().millisecondsSinceEpoch.toString()+'.json',bytes:bytes,mimeType:'application/json');
+      final result=await FilePicker.saveFile(fileName:(full?'membership-hub-':'membership-wallet-')+DateTime.now().millisecondsSinceEpoch.toString()+'.json',bytes:bytes,mimeType:'application/json');
       _notice(result==null?t('已取消備份。'):t('加密備份已儲存。請另外保管備份密碼。'));
     }catch(_){_notice(t('備份失敗，請重新解鎖後再試。'));}
     finally{if(mounted)setState(()=>_busy=false);}
   }
-  Future<void> _pickBackup() async {
+  Future<void> _pickBackup({bool full=false}) async {
     if(_busy||_cards==null)return;
     setState(()=>_busy=true);_lock();_pendingBackup=null;
     try{
       final file=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['json']);
       if(file==null){_notice(t('已取消還原。'));return;}
+      final limit=full?appBackupMaxBytes:walletMaxBytes;
       final size=file.lengthSync()??await file.length();
-      if(size!=null&&(size<=0||size>walletMaxBytes))throw FormatException('size');
+      if(size!=null&&(size<=0||size>limit))throw FormatException('size');
       final buffer=BytesBuilder(copy:false);
       await for(final chunk in file.readAsByteStream()){
-        if(buffer.length+chunk.length>walletMaxBytes)throw FormatException('size');
+        if(buffer.length+chunk.length>limit)throw FormatException('size');
         buffer.add(chunk);
       }
       final bytes=buffer.takeBytes();
       if(bytes.isEmpty)throw FormatException('size');
-      if(mounted){_pendingBackup=bytes;_notice(t('已選擇加密備份。請先解鎖，再輸入備份密碼。'));}
+      if(mounted){_pendingBackup=bytes;_pendingFullBackup=full;_notice(t('已選擇加密備份。請先解鎖，再輸入備份密碼。'));}
     }catch(_){_pendingBackup=null;_notice(t('無法開啟備份，請選擇有效的 Membership Hub 加密 JSON。'));}
     finally{if(mounted)setState(()=>_busy=false);}
   }
@@ -198,14 +205,26 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
     final session=_session;final bytes=_pendingBackup!,password=_pass.text;
     setState((){_busy=true;_error='';});
     try{
+      if(_pendingFullBackup){
+        final backup=await AppBackup.decrypt(bytes,password);
+        final prefs=await SharedPreferences.getInstance();
+        if(!mounted||session!=_session||!_foreground)return;
+        setState(()=>_appRestoreInProgress=true);
+        await restoreAppBackup(prefs,_store,backup);
+        if(mounted)Navigator.of(context).pop(true);
+        return;
+      }
       final next=await WalletBackup.decrypt(bytes,password);
       if(!mounted||session!=_session||!_foreground)return;
       await _store.write(next);
       if(!mounted||session!=_session||!_foreground)return;
       setState(()=>_cards=next);_backToList();
       _notice(t('錢包還原完成。'));
-    }catch(_){_notice(t('還原失敗：密碼錯誤、檔案損壞或安全儲存不可用。'));}
-    finally{if(mounted)setState(()=>_busy=false);}
+    }catch(_){
+      if(mounted&&_appRestoreInProgress)_lock();
+      _notice(t('還原失敗：密碼錯誤、檔案損壞或安全儲存不可用。'));
+    }
+    finally{if(mounted)setState((){_busy=false;_appRestoreInProgress=false;});}
   }
   Widget _password(TextEditingController controller,String label)=>TextField(controller:controller,enabled:!_busy,obscureText:true,autocorrect:false,enableSuggestions:false,maxLength:128,decoration:InputDecoration(labelText:label));
   Widget _errorText()=>_error.isEmpty?SizedBox.shrink():Padding(padding:EdgeInsets.symmetric(vertical:10),child:Text(_error));
@@ -228,7 +247,11 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
       OutlinedButton.icon(onPressed:_busy?null:()=>_scan(image:true),icon:const Icon(Icons.image_search),
         label:Text(bi('辨識圖片','Scan image'))),
       OutlinedButton.icon(onPressed:_busy||_cards!.isEmpty?null:(){setState((){_mode='export';_error='';_clearFields();});},icon:Icon(Icons.file_upload_outlined),label:Text(t('加密備份'))),
-      OutlinedButton.icon(onPressed:_busy?null:_pickBackup,icon:Icon(Icons.file_download_outlined),label:Text(t('還原備份')))
+      OutlinedButton.icon(onPressed:_busy?null:_pickBackup,icon:Icon(Icons.file_download_outlined),label:Text(t('還原備份'))),
+      OutlinedButton.icon(onPressed:_busy?null:(){setState((){_mode='full-export';_error='';_clearFields();});},
+        icon:const Icon(Icons.archive_outlined),label:Text(bi('完整加密備份','Full encrypted backup'))),
+      OutlinedButton.icon(onPressed:_busy?null:()=>_pickBackup(full:true),
+        icon:const Icon(Icons.unarchive_outlined),label:Text(bi('還原完整備份','Restore full backup'))),
     ]),_errorText(),
     if(_cards!.isEmpty)HubPanel(child:Text(t('尚無會員卡。新增你合法持有且商家允許重複使用的靜態條碼。'))),
     for(final c in _cards!)Padding(padding:EdgeInsets.only(bottom:8),child:Card(clipBehavior:Clip.antiAlias,child:ListTile(
@@ -282,23 +305,33 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
       TextButton(onPressed:_busy?null:_backToList,child:Text(t('返回會員卡')))
     ]);
   }
-  Widget _backupForm(bool restoring)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    HubHero(title:restoring?t('還原加密備份'):t('建立加密備份'),subtitle:restoring?t('還原將取代本機錢包。'):t('備份只包含會員錢包，不含收藏或其他設定。'),icon:Icons.enhanced_encryption),
+  Widget _backupForm(bool restoring,{bool full=false})=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    HubHero(
+      title:full?(restoring?bi('還原完整備份','Restore full backup'):bi('完整加密備份','Full encrypted backup')):
+        restoring?t('還原加密備份'):t('建立加密備份'),
+      subtitle:full?(restoring
+        ?bi('還原會取代目前錢包、入口、收藏、提醒與設定。','Restoring replaces your wallet, entries, favorites, reminders and preferences.')
+        :bi('保存錢包、入口、收藏、提醒與設定。','Save your wallet, entries, favorites, reminders and preferences.')):
+        restoring?t('還原將取代本機錢包。'):t('備份只包含會員錢包，不含收藏或其他設定。'),
+      icon:Icons.enhanced_encryption,
+    ),
     SizedBox(height:16),
     Text(t('請使用至少 12 字元的強密碼。密碼不會儲存，遺失無法找回。')),
     SizedBox(height:12),_password(_pass,t('備份密碼')),
     if(!restoring)_password(_confirm,t('再次輸入密碼')),
-    if(restoring)CheckboxListTile(value:_replace,onChanged:_busy?null:(v)=>setState(()=>_replace=v??false),title:Text(t('確認以備份完整取代目前會員錢包。'))),
+    if(restoring)CheckboxListTile(value:_replace,onChanged:_busy?null:(v)=>setState(()=>_replace=v??false),title:Text(full?bi('確認以備份取代目前本機資料。','Replace the current local data with this backup.'):t('確認以備份完整取代目前會員錢包。'))),
     _errorText(),
-    FilledButton(onPressed:_busy||(restoring&&!_replace)?null:(restoring?_restore:_export),child:Text(_busy?t('處理中…'):restoring?t('確認還原'):t('加密並儲存檔案'))),
+    FilledButton(onPressed:_busy||(restoring&&!_replace)?null:(restoring?_restore:()=>_export(full:full)),child:Text(_busy?t('處理中…'):restoring?t('確認還原'):t('加密並儲存檔案'))),
     TextButton(onPressed:_busy?null:_backToList,child:Text(t('取消')))
   ]);
-  @override Widget build(BuildContext context)=>Scaffold(
+  @override Widget build(BuildContext context)=>PopScope(
+    canPop:!_appRestoreInProgress,child:Scaffold(
     appBar:AppBar(title:Text(t('會員錢包')),actions:[IconButton(tooltip:t('功能說明'),icon:const Icon(Icons.help_outline),onPressed:_busy?null:(){_lock();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const HelpCenter(initialTopic:'wallet')));}),if(_cards!=null)IconButton(tooltip:t('立即上鎖'),onPressed:_lock,icon:Icon(Icons.lock_outline))]),
     body:SafeArea(child:ListView(padding:EdgeInsets.all(16),children:[
       if(_busy)LinearProgressIndicator(),
       if(_cards==null)_locked() else switch(_mode){
         'edit'=>_editor(),'show'=>_preview(),'export'=>_backupForm(false),'restore'=>_backupForm(true),
+        'full-export'=>_backupForm(false,full:true),'full-restore'=>_backupForm(true,full:true),
         'delete'=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(t('確定刪除此會員卡？此操作無法復原。')),_errorText(),
           FilledButton(onPressed:_busy?null:()=>_write(_cards!.where((c)=>c.id!=_selected!.id).toList()),child:Text(t('確認刪除'))),
@@ -306,5 +339,5 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
         ]),
         _=>_list()
       }
-    ])));
+    ]))));
 }

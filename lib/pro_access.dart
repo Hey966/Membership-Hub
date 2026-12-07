@@ -28,9 +28,7 @@ class ProAccess extends ChangeNotifier with WidgetsBindingObserver {
     this.readStore = readStoreAccess,
     Future<void> Function(String)? updateWidget,
   }) : updateWidget = updateWidget ?? _updateWidget {
-    preview = !isStore && (prefs.getBool('pro_preview_v1') ?? false);
-    final saved = prefs.getString('pro_widget_v1');
-    if (widgetChoices.contains(saved)) widgetChoice = saved!;
+    _loadPreferences();
   }
 
   final SharedPreferences prefs;
@@ -43,6 +41,18 @@ class ProAccess extends ChangeNotifier with WidgetsBindingObserver {
   StoreAccess? storeResult;
   String widgetChoice = 'reminders';
   bool get enabled => isStore ? storeResult == StoreAccess.verified : preview;
+
+  void _loadPreferences() {
+    preview = !isStore && (prefs.getBool('pro_preview_v1') ?? false);
+    final saved = prefs.getString('pro_widget_v1');
+    widgetChoice = widgetChoices.contains(saved) ? saved! : 'reminders';
+  }
+
+  Future<void> reloadPreferences() async {
+    _loadPreferences();
+    await _syncWidget();
+    if (!_disposed) notifyListeners();
+  }
 
   static Future<void> _updateWidget(String choice) async {
     if (Platform.isAndroid) {

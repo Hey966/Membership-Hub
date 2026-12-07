@@ -1,10 +1,10 @@
 [
   {
     "version": "1.8.0",
-    "changes": "會員錢包掃碼、圖片辨識及重複條碼提示",
-    "method": "使用裝置本機辨識，確認後才存入錢包。整理商店更新、支援與隱私資訊。",
-    "changesEn": "Wallet barcode scanning, image detection and duplicate warnings",
-    "methodEn": "Barcode detection runs on the device. Review the result before saving it. Store updates, support and privacy information were clarified."
+    "changes": "會員錢包掃碼、完整備份還原、公開入口檢查、自訂排序及重複提示",
+    "method": "使用裝置本機辨識，確認後才存入錢包。完整加密備份包含錢包、收藏、提醒與本機設定。商家詳情可檢查公開網址。",
+    "changesEn": "Wallet scanning, full backup and restore, link checks, custom order and duplicate warnings",
+    "methodEn": "On-device scanning, password-encrypted local backups, and public URL checks from merchant details."
   },
   {
     "version": "1.7.0",

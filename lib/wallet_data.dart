@@ -66,38 +66,62 @@ class WalletStore {
   static const key='membership_wallet_v1';
   Future<List<WalletCard>> read() async {
     final value=await storage.read(key:key);
-    return value==null?[]:decodeWallet(value);
+    if(value==null)return [];
+    if(value.startsWith('['))return decodeWallet(value);
+    final envelope=jsonDecode(value);
+    if(envelope is! Map||envelope['restore'] is! String)throw const FormatException('wallet envelope');
+    return decodeWallet(jsonEncode(envelope['cards']));
   }
-  Future<void> write(List<WalletCard> cards) async {
+  Future<String?> restoreId() async {
+    final value=await storage.read(key:key);
+    if(value==null||value.startsWith('['))return null;
+    final envelope=jsonDecode(value);
+    if(envelope is! Map||envelope['restore'] is! String)throw const FormatException('wallet envelope');
+    return envelope['restore'] as String;
+  }
+  Future<void> write(List<WalletCard> cards,{String? restoreId}) async {
     final raw=encodeWallet(cards);decodeWallet(raw);
-    await storage.write(key:key,value:raw);
+    await storage.write(key:key,value:restoreId==null?raw:
+      jsonEncode({'restore':restoreId,'cards':jsonDecode(raw)}));
   }
 }
 class WalletBackup {
-  static const rounds=600000;
+  static const rounds=BackupEncryption.rounds;
   static const _tag='membership-hub-wallet-v1';
+  static Future<Uint8List> encrypt(List<WalletCard> cards,String password) async {
+    final raw=encodeWallet(cards);decodeWallet(raw);
+    return BackupEncryption.encrypt(raw,password,tag:_tag,limit:walletMaxBytes);
+  }
+  static Future<List<WalletCard>> decrypt(Uint8List bytes,String password) async =>
+    decodeWallet(await BackupEncryption.decrypt(bytes,password,tag:_tag,limit:walletMaxBytes));
+}
+class BackupEncryption {
+  static const rounds=600000;
   static final _cipher=AesGcm.with256bits();
   static final _kdf=Pbkdf2(macAlgorithm:Hmac.sha256(),iterations:rounds,bits:256);
   static List<int> _random(int length){final r=Random.secure();return List.generate(length,(_)=>r.nextInt(256));}
   static void _password(String password){
     if(password.length<12||password.length>128)throw const FormatException('password');
   }
-  static Future<Uint8List> encrypt(List<WalletCard> cards,String password) async {
+  static Future<Uint8List> encrypt(String raw,String password,{required String tag,required int limit}) async {
     _password(password);
-    final raw=encodeWallet(cards);decodeWallet(raw);
+    final plain=utf8.encode(raw);
+    if(plain.length>limit*3~/4)throw const FormatException('size');
     final salt=_random(16);
     final secret=await _kdf.deriveKeyFromPassword(password:password,nonce:salt);
-    final box=await _cipher.encrypt(utf8.encode(raw),secretKey:secret,nonce:_random(12),aad:utf8.encode(_tag));
-    return Uint8List.fromList(utf8.encode(jsonEncode({
-      'format':_tag,'rounds':rounds,'salt':base64Encode(salt),'nonce':base64Encode(box.nonce),
+    final box=await _cipher.encrypt(plain,secretKey:secret,nonce:_random(12),aad:utf8.encode(tag));
+    final bytes=Uint8List.fromList(utf8.encode(jsonEncode({
+      'format':tag,'rounds':rounds,'salt':base64Encode(salt),'nonce':base64Encode(box.nonce),
       'ciphertext':base64Encode(box.cipherText),'mac':base64Encode(box.mac.bytes)
     })));
+    if(bytes.length>limit)throw const FormatException('size');
+    return bytes;
   }
-  static Future<List<WalletCard>> decrypt(Uint8List bytes,String password) async {
+  static Future<String> decrypt(Uint8List bytes,String password,{required String tag,required int limit}) async {
     _password(password);
-    if(bytes.isEmpty||bytes.length>walletMaxBytes)throw const FormatException('size');
+    if(bytes.isEmpty||bytes.length>limit)throw const FormatException('size');
     final j=jsonDecode(utf8.decode(bytes));
-    if(j is! Map||j.length!=6||j['format']!=_tag||j['rounds']!=rounds)throw const FormatException('format');
+    if(j is! Map||j.length!=6||j['format']!=tag||j['rounds']!=rounds)throw const FormatException('format');
     List<int> field(String name,int max,{int? exact}){
       final s=j[name];
       if(s is! String||s.length>max*2)throw const FormatException('field');
@@ -106,9 +130,9 @@ class WalletBackup {
       return b;
     }
     final salt=field('salt',16,exact:16),nonce=field('nonce',12,exact:12);
-    final ct=field('ciphertext',walletMaxBytes),mac=field('mac',16,exact:16);
+    final ct=field('ciphertext',limit),mac=field('mac',16,exact:16);
     final secret=await _kdf.deriveKeyFromPassword(password:password,nonce:salt);
-    final raw=await _cipher.decrypt(SecretBox(ct,nonce:nonce,mac:Mac(mac)),secretKey:secret,aad:utf8.encode(_tag));
-    return decodeWallet(utf8.decode(raw));
+    final raw=await _cipher.decrypt(SecretBox(ct,nonce:nonce,mac:Mac(mac)),secretKey:secret,aad:utf8.encode(tag));
+    return utf8.decode(raw);
   }
 }
