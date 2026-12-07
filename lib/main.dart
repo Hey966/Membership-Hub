@@ -644,7 +644,6 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
           ]))),
           SliverToBoxAdapter(child:Padding(padding:EdgeInsets.fromLTRB(16,12,16,4),child:Text(t('類別'),style:Theme.of(context).textTheme.labelLarge))),
           SliverToBoxAdapter(child:SingleChildScrollView(scrollDirection:Axis.horizontal,padding:EdgeInsets.symmetric(horizontal:16),child:Row(children:cats.map((c)=>Padding(padding:EdgeInsets.only(right:7),child:ChoiceChip(label:Text(categoryLabel(c)),selected:category==c,onSelected:(_)=>setState(()=>category=c)))).toList()))),
-          SliverToBoxAdapter(child:Padding(padding:EdgeInsets.fromLTRB(16,7,16,0),child:Text(t('入口類型'),style:Theme.of(context).textTheme.labelLarge))),
           if(pro&&tagNames.isNotEmpty)SliverToBoxAdapter(child:SingleChildScrollView(scrollDirection:Axis.horizontal,
             padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:[
               Text(bi('標籤','Tags')),const SizedBox(width:8),
@@ -653,6 +652,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
                   if(value){selectedTags.add(tag);}else{selectedTags.remove(tag);}
                 }))),
             ]))),
+          SliverToBoxAdapter(child:Padding(padding:EdgeInsets.fromLTRB(16,7,16,0),child:Text(t('入口類型'),style:Theme.of(context).textTheme.labelLarge))),
           SliverToBoxAdapter(child:SingleChildScrollView(scrollDirection:Axis.horizontal,padding:EdgeInsets.symmetric(horizontal:16),child:Row(children:['全部','APP','Ocard','LINE','網頁'].map((f)=>Padding(padding:EdgeInsets.only(right:7),child:FilterChip(label:Text(f=='全部'?t('所有入口'):t(f)),selected:routeFilter==f,onSelected:(_)=>setState(()=>routeFilter=f)))).toList()))),
           SliverToBoxAdapter(child:Padding(padding:EdgeInsets.fromLTRB(16,12,8,4),child:Row(children:[
             Expanded(child:Text((tab==2?t('收藏'):query.isNotEmpty?t('搜尋結果'):t('所有會員'))+' · '+list.length.toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),

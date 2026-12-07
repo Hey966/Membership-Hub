@@ -14,7 +14,7 @@ extension AppDelegate {
                 do {
                     if userRequestedSync { try await AppStore.sync() }
                     var outcome = "absent"
-                    for await evidence in Transaction.currentEntitlements {
+                    for await evidence in StoreKit.Transaction.currentEntitlements {
                         switch evidence {
                         case .verified(let item):
                             if item.productID == "membership_hub_pro_test",

@@ -105,19 +105,17 @@ class _BatchPageState extends State<BatchPage> {
     if (action == BatchAction.addTag || action == BatchAction.removeTag) {
       final names = {for (final id in ids) ...?widget.tags()[id]}.toList()..sort();
       final form = GlobalKey<FormState>();
-      final input = TextEditingController();
+      String input = '';
       final value = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
         title: Text(action == BatchAction.addTag ? bi('加入標籤', 'Add tag') : bi('移除標籤', 'Remove tag')),
         content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: input, maxLength: 24, decoration: InputDecoration(labelText: bi('標籤名稱', 'Tag name')),
-            validator: (v) => validGroup(v ?? '') == null ? bi('請輸入有效標籤', 'Enter a valid tag') : null),
-          Wrap(spacing: 6, children: [for (final name in names) ActionChip(label: Text(name), onPressed: () => input.text = name)]),
+          Autocomplete<String>(optionsBuilder: (value) => names.where((name) => name.contains(value.text)), onSelected: (name) => input = name, fieldViewBuilder: (_, controller, focus, submit) => TextFormField(controller: controller, focusNode: focus, onChanged: (value) => input = value, maxLength: 24, decoration: InputDecoration(labelText: bi('標籤名稱', 'Tag name')),
+            validator: (v) => validGroup(v ?? '') == null ? bi('請輸入有效標籤', 'Enter a valid tag') : null)),
         ]))),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('取消'))),
-          FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(ctx, input.text.trim()); },
+          FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(ctx, input.trim()); },
             child: Text(t('儲存')))],
       ));
-      // The closing dialog may still be animating its editable field.
       if (value == null || !mounted) return;
       label = value;
     }
@@ -152,7 +150,7 @@ class _BatchPageState extends State<BatchPage> {
       body: SafeArea(child: !enabled ? Center(child: Text(bi('請先開啟 Pro。','Enable Pro first.'))) :
         ListView.builder(padding: const EdgeInsets.all(12), itemCount: rows.length + 1, itemBuilder: (context, index) {
           if (index == 0) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            TextField(onChanged: busy ? null : (v) => setState(() => query = v),
+            TextField(enabled: !busy, onChanged: (v) => setState(() => query = v),
               decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: t('搜尋商家或會員名稱'))),
             if (tagNames.isNotEmpty) DropdownButton<String>(isExpanded: true, value: filter,
               hint: Text(bi('所有標籤', 'All tags')),

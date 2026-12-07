@@ -13,6 +13,12 @@ class HelpTopic {
   String get body=>bi(zhBody,enBody);
 }
 const helpTopics=<HelpTopic>[
+  HelpTopic('pro','Pro 進階功能','Pro features',
+    '設定 → Membership Hub Pro。GitHub 版可開啟免費預覽。商店候選版可按恢復購買，以原商店帳號檢查測試資格。解鎖錢包後，編輯卡片可設定顏色和圖示。使用統計可切換官方分類及自訂群組。編輯提醒可選擇通知時間。在 Pro 設定可更換 Android 小工具第二個快捷。目前未開放交易。',
+    'Settings → Membership Hub Pro. The GitHub edition offers a free preview. In store candidates, tap Restore purchases to check test entitlements for your store account. After unlocking the wallet, edit a card to change its color and icon. In statistics, switch between categories and custom groups. Edit reminders to select a notification time. In Pro settings, choose the second Android widget shortcut. Checkout is disabled.',Icons.tune),
+  HelpTopic('pro-tags','標籤與批次管理','Tags and batch management',
+    '設定 → Membership Hub Pro → 標籤與批次管理。選取商家，再套用收藏、取消收藏、加入或移除標籤。每個入口最多 12 個標籤。首頁同時選多個標籤時，只顯示全部符合的入口。',
+    'Settings → Membership Hub Pro → Tags and batch management. Select merchants and apply favorites, unfavorite, add tag, or remove tag. Each entry supports up to 12 tags. Selecting multiple tags on Home only shows entries with all selected tags.',Icons.label_outline),
   HelpTopic('search','搜尋與會員入口','Search and membership entries',
     '1. 在首頁輸入商家名稱或簡稱。\n2. 選擇類別或 APP、Ocard、LINE、網頁。\n3. 點擊商家開啟入口，或點右側更多查看其他入口。\n若未安裝商家 APP，可能前往下載頁。會員資格由商家管理。',
     '1. Search by merchant name or alias.\n2. Choose a category or entry type.\n3. Tap an entry to open it, or use More for alternatives.\nIf the merchant app is missing, its store page may open. Membership is managed by the merchant.',Icons.search),

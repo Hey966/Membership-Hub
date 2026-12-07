@@ -1,7 +1,7 @@
 name: Build mobile
 on:
   push:
-    branches: [main]
+    branches: [main, feature/pro-1.7.0]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,9 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test
       - name: Validate feedback backend
-        run: node backend/test-feedback.mjs
+        run: |
+          node backend/test-feedback.mjs
+          node backend/test-pro.mjs
       - uses: gradle/actions/setup-gradle@v4
       - name: Build APK (retry transient network errors)
         env:
@@ -54,6 +56,7 @@ jobs:
           exit 1
       - name: Sign APK with persistent private key (if configured)
         id: sign
+        if: github.ref == 'refs/heads/main'
         env:
           SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
         run: |
@@ -86,6 +89,7 @@ jobs:
           "$SIGNER" verify --verbose dist/Membership-Hub.apk
           echo "signed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
           name: Membership-Hub-Android
           path: dist/*.apk
@@ -128,6 +132,8 @@ jobs:
           cache: true
       - uses: gradle/actions/setup-gradle@v4
       - name: Prepare isolated store profile
+        env:
+          PLAY_SANDBOX_VERIFIER: ${{ vars.PLAY_SANDBOX_VERIFIER }}
         run: |
           bash tools/prepare.sh "$RUNNER_TEMP/membership_store" store
           python3 tools/check_store_manifest.py "$RUNNER_TEMP/membership_store/android/app/src/main/AndroidManifest.xml"
@@ -148,8 +154,22 @@ jobs:
           path: |
             ${{ runner.temp }}/membership_store/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+  store_ios:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build unsigned iOS store candidate
+        run: |
+          bash tools/prepare.sh "$RUNNER_TEMP/membership_ios_store" store
+          cd "$RUNNER_TEMP/membership_ios_store"
+          flutter build ios --release --no-codesign
   publish:
-    needs: [android, ios, store_android]
+    needs: [android, ios, store_android, store_ios]
     if: needs.android.outputs.signed == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

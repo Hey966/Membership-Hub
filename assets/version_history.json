@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.7.0",
+    "changes": "Pro 卡片個人化、多標籤、統計、提醒、小工具與批次管理",
+    "method": "GitHub 版提供免費預覽。商店候選版驗證並恢復測試資格。目前未開放交易。",
+    "changesEn": "Pro card styles, tags, statistics, reminders, widget shortcuts and batch management",
+    "methodEn": "The GitHub edition offers a free preview. Store candidates verify and restore test entitlements. Checkout is disabled."
+  },
+  {
     "version": "1.6.0",
     "changes": "雙語介面、功能說明中心及商店版上架準備",
     "method": "保存繁中／English／跟隨系統語言偏好，翻譯操作介面、通知與 Android 小工具；新增 13 項可搜尋操作教學與隱私告知草案；區隔 GitHub 與商店編譯設定，商店版移除 Android 無障礙與 APK 安裝權限、服務及原生入口，驗證候選 APK/AAB。未提交商店或完成法律審查。"
