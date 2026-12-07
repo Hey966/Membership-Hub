@@ -21,7 +21,7 @@ class HistoryPage extends StatelessWidget {
         final e=entries[i-1] as Map;
         return Card(margin:EdgeInsets.only(bottom:10),child:Padding(padding:EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('v'+e['version'].toString()+(e['version']==version?t(' · 目前版本'):''),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:Theme.of(context).colorScheme.primary)),
-          HubSection(t('修正／新增')),Text(e['changes'].toString()),HubSection(t('修正方式')),Text(e['method'].toString())
+          HubSection(t('修正／新增')),Text((english?e['changesEn']??e['changes']:e['changes']).toString()),HubSection(t('修正方式')),Text((english?e['methodEn']??e['method']:e['method']).toString())
         ])));
       });
     }));

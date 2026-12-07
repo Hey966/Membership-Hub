@@ -19,3 +19,24 @@
 - AccessibilityService API: https://support.google.com/googleplay/android-developer/answer/10964491
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 - 台灣個人資料保護法: https://law.moj.gov.tw/LawClass/LawAll.aspx?Pcode=I0050021
+
+## v1.7.0 測試內購
+- 測試商品 ID 為 `membership_hub_pro_test`。候選版只查詢並恢復既有測試商品。正式交易入口目前關閉。
+- Android 私下部署 `backend/netlify/functions/verify-pro.mjs`，以 Netlify 環境變數 `PLAY_SANDBOX_SERVICE_ACCOUNT` 提供測試用 Play Developer API 服務帳號 JSON。GitHub Actions 的 `PLAY_SANDBOX_VERIFIER` repository variable 是公開的 HTTPS `/api/verify-pro` 位址。既有回報端點與憑證獨立。Play 測試帳號先建立已確認的非消耗性測試交易。候選版驗證商品、測試卡、交易狀態、確認狀態、是否消耗及退款數量。
+- iOS 商店候選版以 StoreKit 讀取已驗證的非消耗性 entitlement。測試僅限 sandbox 或 Xcode。iOS 正式簽署仍待環境。
+- 實測用案例包括已購買、未購買、待付款、退款、錯誤商店帳號、驗證服務中斷及重開 APP。恢復失敗時可重試，Free 資料可繼續使用。
+
+## v1.8.0 商店模式
+
+- `store` 為待送審的編譯模式。它不含下載 APK 更新、Ocard 無障礙導航或測試內購原生元件。正式 UI 隱藏測試購買及停用的問題回報入口。App 內說明採正式使用流程。
+- `store-test` 供開發者驗證測試購買，可使用 `bash tools/prepare.sh <target> store-test` 建置。Android 驗證端點只供測試。此模式不得送審。
+- Android CI 檢查合併後 manifest。正式商店候選 APK 不含廣泛套件查詢、外部 APK 安裝、無障礙、圖片媒體總覽權限或測試內購權限。圖片由使用者以文件選擇器挑選。
+- 從 App 開啟商店公開政策及支援頁時，使用 `PRIVACY_POLICY_URL` 和 `SUPPORT_URL` 兩項編譯設定。未配置時不呈現空連結。正式送件前仍需確認營運者資訊、可公開存取的政策與支援網頁，並在兩個商店後台填寫資料申報。維護者需核對目錄供應、問題回報與 SDK 的資料實務，保持申報與實際行為一致。
+- [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) 與 [Google Play User Data](https://support.google.com/googleplay/android-developer/answer/10144311)。
+
+## Android 更新與測試版
+
+- GitHub 正式版使用 `com.hey966.membership_hub`。CI 檢查固定簽署憑證、套件 ID 與建置號。預覽版每次 Actions 執行使用獨立 ID 與儲存空間。
+- 若要讓 Google Play 覆蓋更新現有 GitHub 正式版，首次設定 Play App Signing 時須確認使用相同的 App 簽署金鑰，並以較高建置號驗證更新。上傳金鑰與 App 簽署金鑰是不同用途。
+- iOS 送出第一個 App Store Connect 建置前確認 Bundle ID。日後以同一商店記錄更新，並以實機驗證資料保留。
+- [Android 更新條件](https://developer.android.com/google/play/app-updates) 與 [Apple Bundle ID](https://developer.apple.com/documentation/xcode/changing-the-bundle-identifier)。

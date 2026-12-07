@@ -6,6 +6,8 @@ import 'hub_language.dart';
 import 'help_center.dart';
 import 'merchant.dart';
 import 'smart_data.dart';
+import 'pro_access.dart';
+import 'pro_data.dart';
 
 const smartChannel=MethodChannel('membership_hub/smart');
 const remindersKey='expiry_reminders_v1';
@@ -94,6 +96,8 @@ class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver
     String label=existing?.label??'';
     DateTime date=existing?.expiry??calendarDate(DateTime.now().add(Duration(days:7)));
     int lead=existing?.lead??3;
+    int minute=existing?.minuteOfDay??540;
+    TimeOfDay clock()=>TimeOfDay(hour:minute~/60,minute:minute%60);
     final form=GlobalKey<FormState>();
     final result=await showDialog<ExpiryReminder>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,change)=>AlertDialog(
       title:Text(existing==null?t('新增到期提醒'):t('編輯到期提醒')),
@@ -107,13 +111,18 @@ class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver
         SizedBox(height:10),
         DropdownButtonFormField<int>(initialValue:lead,decoration:InputDecoration(labelText:t('提前提醒')),items:reminderLeads.map((v)=>DropdownMenuItem(value:v,child:Text(v==0?t('到期當天'):t('提前 ')+v.toString()+t(' 天')))).toList(),onChanged:(v)=>change(()=>lead=v??3)),
         SizedBox(height:10),
-        Text(t('通知時間：')+dateLabel(DateTime(date.year,date.month,date.day-lead))+' 09:00'),
+        if(ProScope.of(ctx)?.enabled==true)OutlinedButton.icon(onPressed:() async{
+          final value=await showTimePicker(context:ctx,initialTime:clock());
+          if(value!=null&&ctx.mounted)change(()=>minute=value.hour*60+value.minute);
+        },icon:const Icon(Icons.schedule),label:Text(bi('選擇提醒時間','Choose reminder time'))),
+        Text(t('通知時間：')+dateLabel(DateTime(date.year,date.month,date.day-lead))+' '+clock().format(ctx)),
         Text(t('請勿輸入會員條碼、電話、帳密等個資。已過通知時間的項目仍可在清單查看。'))
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('取消'))),FilledButton(onPressed:(){
         if(!form.currentState!.validate())return;
         try{
-          final row=ExpiryReminder.fromJson({'id':existing?.id??DateTime.now().microsecondsSinceEpoch.toString(),'label':label,'expiry':dateLabel(date),'lead':lead});
+          final row=ExpiryReminder.fromJson({'id':existing?.id??DateTime.now().microsecondsSinceEpoch.toString(),'label':label,'expiry':dateLabel(date),'lead':lead,
+            'minute':ProScope.of(ctx)?.enabled==true?minute:existing?.minuteOfDay??540});
           Navigator.pop(ctx,row);
         }catch(_){}
       },child:Text(t('儲存')))]
@@ -157,7 +166,7 @@ class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver
       for(final row in rows)Padding(padding:EdgeInsets.only(bottom:8),child:Card(child:ListTile(
         leading:Icon(calendarDays(row.expiry,now)<0?Icons.event_busy:Icons.event_outlined),
         title:Text(row.label),
-        subtitle:Text(dateLabel(row.expiry)+' · '+(calendarDays(row.expiry,now)<0?t('已到期'):calendarDays(row.expiry,now)==0?t('今天到期'):t('剩 ')+calendarDays(row.expiry,now).toString()+t(' 天'))+t('\n提醒：')+dateLabel(row.notifyAt)+' 09:00'),
+        subtitle:Text(dateLabel(row.expiry)+' · '+(calendarDays(row.expiry,now)<0?t('已到期'):calendarDays(row.expiry,now)==0?t('今天到期'):t('剩 ')+calendarDays(row.expiry,now).toString()+t(' 天'))+t('\n提醒：')+dateLabel(row.notifyAt)+' '+TimeOfDay.fromDateTime(row.notifyAt).format(context)),
         isThreeLine:true,onTap:_busy?null:()=>_edit(row),trailing:IconButton(tooltip:t('刪除提醒'),onPressed:_busy?null:()=>_delete(row),icon:Icon(Icons.delete_outline))
       )))
     ])));
@@ -168,7 +177,8 @@ class UsagePage extends StatelessWidget {
   final List<Merchant> merchants;
   final Map<String,int> counts;
   final Set<String> favorites;
-  const UsagePage({super.key,required this.merchants,required this.counts,required this.favorites});
+  final Map<String,String> groups;
+  const UsagePage({super.key,required this.merchants,required this.counts,required this.favorites,this.groups=const {}});
   @override Widget build(BuildContext context){
     final ranking=rankedMerchants(merchants,counts);
     final total=ranking.fold<int>(0,(sum,m)=>sum+(counts[m.id]??0));
@@ -180,6 +190,7 @@ class UsagePage extends StatelessWidget {
         Expanded(child:HubStat(value:ranking.length.toString(),label:t('使用過'))),SizedBox(width:8),
         Expanded(child:HubStat(value:saved.toString(),label:t('收藏')))
       ])),
+      if(ProScope.of(context)?.enabled==true&&total>0)_UsageBreakdown(merchants:merchants,counts:counts,groups:groups,total:total),
       HubSection(t('常用入口排行'),subtitle:t('累計最多 10 筆，資料不會上傳。')),
       if(ranking.isEmpty)HubPanel(child:Text(t('尚未記錄開啟次數。使用會員入口後就會累積。'))),
       for(final merchant in ranking.take(10))Padding(padding:EdgeInsets.only(bottom:8),child:HubPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -187,5 +198,32 @@ class UsagePage extends StatelessWidget {
         SizedBox(height:10),LinearProgressIndicator(value:(counts[merchant.id]??0)/max)
       ])))
     ])));
+  }
+}
+
+class _UsageBreakdown extends StatefulWidget {
+  const _UsageBreakdown({required this.merchants,required this.counts,required this.groups,required this.total});
+  final List<Merchant> merchants;
+  final Map<String,int> counts;
+  final Map<String,String> groups;
+  final int total;
+  @override State<_UsageBreakdown> createState()=>_UsageBreakdownState();
+}
+class _UsageBreakdownState extends State<_UsageBreakdown> {
+  bool byGroup=false;
+  @override Widget build(BuildContext context){
+    final rows=usageBreakdown(widget.merchants,widget.counts,widget.groups,byGroup:byGroup);
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      HubSection(bi('開啟次數分布','Share of launches')),
+      Wrap(spacing:8,children:[
+        ChoiceChip(label:Text(bi('官方分類','Merchant category')),selected:!byGroup,onSelected:(_)=>setState(()=>byGroup=false)),
+        ChoiceChip(label:Text(bi('自訂群組','Custom group')),selected:byGroup,onSelected:(_)=>setState(()=>byGroup=true)),
+      ]),
+      for(final row in rows)ListTile(
+        title:Text(byGroup?(row.key??bi('未分組','Ungrouped')):categoryLabel(row.key!)),
+        subtitle:LinearProgressIndicator(value:row.value/widget.total),
+        trailing:Text('${row.value} · ${(row.value*100/widget.total).toStringAsFixed(1)}%'),
+      ),
+    ]);
   }
 }

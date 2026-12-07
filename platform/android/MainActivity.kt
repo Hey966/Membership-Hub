@@ -30,12 +30,14 @@ class MainActivity: FlutterFragmentActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Store profile registers its read-only billing channel here.
         smartChannel=MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"membership_hub/smart")
         smartChannel?.setMethodCallHandler { call,result ->
             try {
                 when(call.method) {
                     "notificationStatus" -> result.success(HubSmart.allowed(this))
                     "setLanguage" -> result.success(HubSmart.setLanguage(this,call.arguments == true))
+                    "setWidgetShortcut" -> result.success(HubSmart.setWidgetShortcut(this,call.arguments as? String))
                     "requestNotifications" -> {
                         if(HubSmart.allowed(this))result.success(true)
                         else if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
@@ -51,7 +53,7 @@ class MainActivity: FlutterFragmentActivity() {
                     "consumeShortcut" -> {
                         val route=intent?.getStringExtra(HubSmart.EXTRA_ROUTE)
                         intent?.removeExtra(HubSmart.EXTRA_ROUTE)
-                        result.success(if(route=="wallet"||route=="reminders")route else null)
+                        result.success(if(route in setOf("wallet","reminders","favorites","usage"))route else null)
                     }
                     else -> result.notImplemented()
                 }

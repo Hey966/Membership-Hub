@@ -12,9 +12,15 @@ Flutter / Dart，共用 Android、iOS 程式碼。第一版為 MVP。
 ## 編譯
 GitHub Actions > Build mobile > Run workflow（或推送後自動執行）。
 tools/prepare.sh 以 Flutter SDK 建立平台專案，再覆蓋本儲存庫的程式及 Android bridge。
-Android 產出 debug APK（可側載，後續更新可能需要相同簽署金鑰）；iOS 產出無簽署 .app ZIP，不能直接安裝。iOS 免費簽署仍待解決。
+Android 正式版以固定金鑰簽署。Actions 的 `Membership-Hub-Android-Preview-Standalone` 是使用獨立套件名稱的測試版，可與正式版並存。iOS 產出無簽署 .app ZIP，正式安裝仍需簽署。
 本地有 Flutter SDK 時：bash tools/prepare.sh /tmp/membership_hub；cd /tmp/membership_hub；flutter analyze；flutter test；flutter build apk --debug。
 商家資料來源記錄於 JSON。商家 App 主頁與 LINE 官方帳號不保證直達會員條碼。
+
+## v1.9.0 開發進度
+
+- 完整還原會先顯示四項資料數量。確認後才寫入本機。
+- 預覽版使用自己的資料空間。可在支援完整加密備份的版本匯出，再從預覽版的錢包選擇「還原完整備份」。
+- 開發進度及後續工作見 [v1.9.0 交接檔](docs/v1.9.0-handoff.md)。
 
 ## 版本
 0.1.0：基礎功能；仍需 CI 及實機驗證。
@@ -88,3 +94,9 @@ Ocard 測試新增本機流程診斷，不傳輸或儲存畫面內容。若停�
 
 ## v1.6.0 雙語、功能說明與上架準備
 設定 → 外觀與顯示可選繁中、English 或跟隨系統；設定及各功能頁提供操作說明。商店候選版與 GitHub 版採獨立編譯設定。詳見 [商店上架準備](docs/store-readiness.md) 及 [隱私與使用條款草案](docs/privacy-terms-draft.md)。尚未送審。
+
+## v1.7.0 Pro
+設定 → Membership Hub Pro。GitHub 版可免費開啟預覽。商店候選版提供恢復測試購買。卡片顏色及圖示、標籤與批次操作、使用統計分布、提醒時間和 Android 小工具的第二個快捷皆可在功能說明中查閱。價目均為暫案，目前未開放交易。[開發交接](docs/v1.7.0-handoff.md)
+
+## v1.8.0 開發
+會員錢包加入相機掃碼、圖片辨識及重複條碼提示。辨識在本機執行。儲存前可核對內容。錢包可匯出完整加密備份，並可還原原本的錢包備份。目錄入口支援自訂排序與公開連結檢查。新增自訂商家時會提示同名入口。詳見 [v1.8.0 交接](docs/v1.8.0-handoff.md)。

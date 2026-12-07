@@ -42,18 +42,20 @@ int calendarDays(DateTime target,DateTime now)=>DateTime.utc(target.year,target.
 class ExpiryReminder {
   final String id,label;
   final DateTime expiry;
-  final int lead;
-  const ExpiryReminder({required this.id,required this.label,required this.expiry,required this.lead});
-  DateTime get notifyAt=>DateTime(expiry.year,expiry.month,expiry.day-lead,9);
-  Map<String,Object> toJson()=>{'id':id,'label':label,'expiry':dateLabel(expiry),'lead':lead};
+  final int lead,minuteOfDay;
+  const ExpiryReminder({required this.id,required this.label,required this.expiry,required this.lead,this.minuteOfDay=540});
+  DateTime get notifyAt=>DateTime(expiry.year,expiry.month,expiry.day-lead,minuteOfDay~/60,minuteOfDay%60);
+  Map<String,Object> toJson()=>{'id':id,'label':label,'expiry':dateLabel(expiry),'lead':lead,if(minuteOfDay!=540)'minute':minuteOfDay};
   factory ExpiryReminder.fromJson(Object? value){
-    if(value is! Map||value.length!=4)throw const FormatException('reminder');
+    if(value is! Map||value.keys.any((k)=>!const {'id','label','expiry','lead','minute'}.contains(k)))throw const FormatException('reminder');
+    final minute=value.containsKey('minute')?value['minute']:540;
+    if(minute is! int||minute<0||minute>=1440)throw const FormatException('time');
     final id=value['id'],label=value['label'],date=value['expiry'],lead=value['lead'];
     if(id is! String||!RegExp(r'^[0-9]{1,20}$').hasMatch(id)||label is! String||label.trim().isEmpty||label.length>80||RegExp(r'[\x00-\x1f\x7f]').hasMatch(label)||
       date is! String||date.length!=10||lead is! int||!reminderLeads.contains(lead))throw const FormatException('reminder');
     final parsed=DateTime.tryParse(date);
     if(parsed==null||parsed.year<2000||parsed.year>2100||dateLabel(parsed)!=date)throw const FormatException('date');
-    return ExpiryReminder(id:id,label:label.trim(),expiry:calendarDate(parsed),lead:lead);
+    return ExpiryReminder(id:id,label:label.trim(),expiry:calendarDate(parsed),lead:lead,minuteOfDay:minute);
   }
 }
 String encodeReminders(List<ExpiryReminder> rows)=>jsonEncode(rows.map((x)=>x.toJson()).toList());

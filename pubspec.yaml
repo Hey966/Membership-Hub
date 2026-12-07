@@ -1,7 +1,7 @@
 name: membership_hub
 description: Personal membership launcher for Taiwan.
 publish_to: none
-version: 1.6.0+21
+version: 1.9.0+24
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -20,6 +20,7 @@ dependencies:
   cryptography: 2.9.0
   barcode_widget: 2.0.4
   file_picker: 13.4.1
+  mobile_scanner: 7.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
