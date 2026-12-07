@@ -1,7 +1,7 @@
 name: membership_hub
 description: Personal membership launcher for Taiwan.
 publish_to: none
-version: 1.4.1+19
+version: 1.5.0+20
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:

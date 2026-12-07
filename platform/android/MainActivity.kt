@@ -1,5 +1,6 @@
 package com.hey966.membership_hub
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -12,8 +13,49 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterFragmentActivity() {
+    private var smartChannel: MethodChannel? = null
+    private var notificationResult: MethodChannel.Result? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(intent.hasExtra(HubSmart.EXTRA_ROUTE))smartChannel?.invokeMethod("shortcutAvailable",null)
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==9404){
+            notificationResult?.success(HubSmart.allowed(this))
+            notificationResult=null
+        }
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        smartChannel=MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"membership_hub/smart")
+        smartChannel?.setMethodCallHandler { call,result ->
+            try {
+                when(call.method) {
+                    "notificationStatus" -> result.success(HubSmart.allowed(this))
+                    "requestNotifications" -> {
+                        if(HubSmart.allowed(this))result.success(true)
+                        else if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                            if(notificationResult!=null)result.success(false)
+                            else {
+                                notificationResult=result
+                                try { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),9404) }
+                                catch(_: Exception){notificationResult=null;result.success(false)}
+                            }
+                        } else result.success(false)
+                    }
+                    "syncReminders" -> result.success(HubSmart.sync(this,call.arguments))
+                    "consumeShortcut" -> {
+                        val route=intent?.getStringExtra(HubSmart.EXTRA_ROUTE)
+                        intent?.removeExtra(HubSmart.EXTRA_ROUTE)
+                        result.success(if(route=="wallet"||route=="reminders")route else null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch(_: Exception) { result.error("smart_unavailable","Smart service unavailable",null) }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "membership_hub/launcher").setMethodCallHandler { call, result ->
             if (call.method == "walletSecureWindow") {
                 if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

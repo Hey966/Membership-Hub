@@ -11,6 +11,12 @@ cp -R "$ROOT/lib" "$ROOT/assets" "$ROOT/test" "$TARGET/"
 cp "$ROOT/pubspec.yaml" "$TARGET/"
 cp "$ROOT/platform/android/MainActivity.kt" "$TARGET/android/app/src/main/kotlin/com/hey966/membership_hub/MainActivity.kt"
 cp "$ROOT/platform/android/OcardNavigationService.kt" "$TARGET/android/app/src/main/kotlin/com/hey966/membership_hub/OcardNavigationService.kt"
+cp "$ROOT/platform/android/HubSmart.kt" "$TARGET/android/app/src/main/kotlin/com/hey966/membership_hub/HubSmart.kt"
+mkdir -p "$TARGET/android/app/src/main/res/layout" "$TARGET/android/app/src/main/res/drawable" "$TARGET/android/app/src/main/res/xml"
+cp "$ROOT/platform/android/hub_widget.xml" "$TARGET/android/app/src/main/res/layout/"
+cp "$ROOT/platform/android/hub_widget_info.xml" "$TARGET/android/app/src/main/res/xml/"
+cp "$ROOT/platform/android/hub_widget_background.xml" "$ROOT/platform/android/hub_widget_button.xml" "$TARGET/android/app/src/main/res/drawable/"
+cp "$ROOT/platform/ios/HubSmart.swift" "$TARGET/ios/Runner/AppDelegate.swift"
 mkdir -p "$TARGET/android/app/src/main/res/xml"
 cp "$ROOT/platform/android/ocard_navigation.xml" "$TARGET/android/app/src/main/res/xml/ocard_navigation.xml"
 python3 - "$TARGET" "$ROOT/assets/merchants.json" <<'PY'
@@ -26,6 +32,16 @@ root.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.
 app=root.find('application')
 app.set(f'{{{ns}}}allowBackup','false')
 root.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.USE_BIOMETRIC'}))
+root.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.POST_NOTIFICATIONS'}))
+root.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.RECEIVE_BOOT_COMPLETED'}))
+reminder=ET.SubElement(app,'receiver',{f'{{{ns}}}name':'.HubReminderReceiver',f'{{{ns}}}exported':'false'})
+rf=ET.SubElement(reminder,'intent-filter')
+ET.SubElement(rf,'action',{f'{{{ns}}}name':'android.intent.action.BOOT_COMPLETED'})
+ET.SubElement(rf,'action',{f'{{{ns}}}name':'android.intent.action.MY_PACKAGE_REPLACED'})
+widget=ET.SubElement(app,'receiver',{f'{{{ns}}}name':'.HubWidget',f'{{{ns}}}exported':'false',f'{{{ns}}}label':'Membership Hub'})
+wf=ET.SubElement(widget,'intent-filter')
+ET.SubElement(wf,'action',{f'{{{ns}}}name':'android.appwidget.action.APPWIDGET_UPDATE'})
+ET.SubElement(widget,'meta-data',{f'{{{ns}}}name':'android.appwidget.provider',f'{{{ns}}}resource':'@xml/hub_widget_info'})
 # AppCompat theme is required by AndroidX BiometricPrompt on older Android releases.
 for stylefile in (target/'android/app/src/main/res').glob('values*/styles.xml'):
     styles=ET.parse(stylefile)

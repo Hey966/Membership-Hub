@@ -11,6 +11,8 @@ import 'update_service.dart';
 import 'maintenance.dart';
 import 'hub_ui.dart';
 import 'wallet.dart';
+import 'smart_data.dart';
+import 'smart_pages.dart';
 
 final hubThemeMode=ValueNotifier<ThemeMode>(ThemeMode.system);
 Future<void> main() async {
@@ -38,37 +40,72 @@ class HubHome extends StatefulWidget {
   const HubHome({super.key});
   @override State<HubHome> createState()=>_HubHomeState();
 }
-class _HubHomeState extends State<HubHome> {
+class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
   static const channel=MethodChannel('membership_hub/launcher');
   static const catalogUrl='https://raw.githubusercontent.com/Hey966/Membership-Hub/main/assets/merchants.json';
   SharedPreferences? prefs;
   List<Merchant> catalog=[],custom=[];
   Set<String> favorites={};
   Map<String,int> counts={};
+  Map<String,String> groups={};
+  bool _startupComplete=false,_shortcutBusy=false,_walletOpen=false,_remindersOpen=false;
   String query='',category='全部',status='載入中',routeFilter='全部',sortMode='常用';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false,permissionSetupOpen=false,gridView=false;
-  String installedVersion='1.4.1';
+  String installedVersion='1.5.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
-  @override void initState(){super.initState();load();}
-  @override void dispose(){search.dispose();super.dispose();}
+  @override void initState(){
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if(Platform.isAndroid)smartChannel.setMethodCallHandler((call) async {
+      if(call.method=='shortcutAvailable')await _consumeShortcut();
+    });
+    load();
+  }
+  @override void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.resumed)_consumeShortcut();
+  }
+  @override void dispose(){
+    WidgetsBinding.instance.removeObserver(this);
+    if(Platform.isAndroid)smartChannel.setMethodCallHandler(null);
+    search.dispose();super.dispose();
+  }
+  Future<bool> _consumeShortcut() async {
+    if(!Platform.isAndroid||!mounted||!ready||!_startupComplete||_shortcutBusy||
+      WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed)return false;
+    _shortcutBusy=true;
+    try{
+      final route=await smartChannel.invokeMethod<String>('consumeShortcut');
+      if(!mounted)return false;
+      if(route=='wallet'){showWallet();return true;}
+      if(route=='reminders'){showReminders();return true;}
+    }catch(_){}
+    finally{_shortcutBusy=false;}
+    return false;
+  }
   Future<void> load() async {
     try {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.4.1'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.5.0'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
       try{usage=Map<String,int>.from(jsonDecode(p.getString('counts')??'{}') as Map);}catch(_){}
+      Map<String,String> savedGroups={};
+      try{savedGroups=decodeGroups(p.getString('smart_groups_v1')??'{}');}catch(_){}
       if(!mounted)return;
-      setState((){prefs=p;catalog=c;custom=mine;counts=usage;favorites=(p.getStringList('favorites')??[]).toSet();
+      setState((){prefs=p;catalog=c;custom=mine;counts=usage;groups=savedGroups;favorites=(p.getStringList('favorites')??[]).toSet();
       status=p.getString('updated')??'內建資料';gridView=p.getBool('gridView')??false;sortMode=p.getString('sortMode')=='名稱'?'名稱':'常用';ready=true;});
       refresh(silent:true);
       await initialPermissionSetup();
-      if(mounted)checkUpdate(silent:true);
+      if(mounted){
+        _startupComplete=true;
+        final routed=await _consumeShortcut();
+        if(mounted&&!routed)checkUpdate(silent:true);
+      }
     }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
   }
   Future<void> initialPermissionSetup() async {
@@ -162,10 +199,10 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','1.4.1');
+      await p.setString('catalogBuild','1.5.0');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
-      if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
+      if(mounted)setState((){catalog=next;status=date;if(category!='全部'&&!all.any((m)=>matchesGroup(m,category,groups)))category='全部';});
       if(!silent)msg('商家資料更新完成');
     }catch(_){if(!silent)msg('更新失敗，保留離線資料');}
     finally{if(mounted)setState(()=>busy=false);}
@@ -282,11 +319,39 @@ class _HubHomeState extends State<HubHome> {
     setState(()=>favorites.contains(m.id)?favorites.remove(m.id):favorites.add(m.id));
     await save();
   }
+  Future<void> assignGroup(Merchant merchant) async {
+    if(prefs==null)return;
+    String value=groups[merchant.id]??'';
+    final form=GlobalKey<FormState>();
+    final names=groups.values.toSet().toList()..sort();
+    final next=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text('自訂群組 · '+merchant.name),
+      content:Form(key:form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('輸入群組名稱即可建立或加入群組。原有商家分類不受影響。'),
+        if(names.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text('已有群組：'+names.join('、'))),
+        TextFormField(initialValue:value,maxLength:24,decoration:const InputDecoration(labelText:'群組名稱',hintText:'例如：我的常用店家'),onChanged:(v)=>value=v,
+          validator:(v)=>(v??'').trim().isNotEmpty&&validGroup(v!)==null?'請輸入有效名稱':null)
+      ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),
+        if(groups.containsKey(merchant.id))TextButton(onPressed:()=>Navigator.pop(ctx,''),child:const Text('移除群組')),
+        FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(ctx,value.trim());},child:const Text('儲存'))]
+    ));
+    if(next==null||!mounted)return;
+    final updated=Map<String,String>.of(groups);
+    if(next.isEmpty){updated.remove(merchant.id);}else{updated[merchant.id]=next;}
+    try{
+      if(!await prefs!.setString('smart_groups_v1',jsonEncode(updated)))throw StateError('storage');
+      if(mounted)setState((){groups=updated;if(!all.any((m)=>matchesGroup(m,category,groups)))category='全部';});
+      msg(next.isEmpty?'已移除自訂群組':'已儲存自訂群組');
+    }catch(_){msg('群組儲存失敗，原有資料保留');}
+  }
   Future<void> details(Merchant m) async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,builder:(ctx)=>SafeArea(child:SingleChildScrollView(child:Padding(
       padding:const EdgeInsets.fromLTRB(20,0,20,24),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       HubHero(title:m.name,subtitle:m.category+' · '+m.routeLabel,icon:categoryIcon(m.category)),
       const SizedBox(height:12),Text(m.kinds),
+      if(groups[m.id]!=null)Text('自訂群組：'+groups[m.id]!),
+      OutlinedButton.icon(onPressed:(){Navigator.pop(ctx);assignGroup(m);},icon:const Icon(Icons.folder_outlined),label:const Text('設定自訂群組')),
       if(m.verifiedAt.isNotEmpty)Text('資料查證：'+m.verifiedAt),
       const SizedBox(height:12),
       if(m.note.isNotEmpty)Text(m.note),
@@ -304,7 +369,7 @@ class _HubHomeState extends State<HubHome> {
       if(m.source.isNotEmpty)TextButton(onPressed:()=>openUrl(m.source),child:const Text('查證來源')),
       if(m.lineSource.isNotEmpty)TextButton(onPressed:()=>openUrl(m.lineSource),child:const Text('LINE 查證來源')),
       if(m.id.startsWith('local-'))TextButton(onPressed:() {Navigator.pop(ctx);edit(m);},child:const Text('編輯自訂商家')),
-      if(m.id.startsWith('local-'))TextButton(onPressed:() async {Navigator.pop(ctx);setState((){custom.removeWhere((x)=>x.id==m.id);favorites.remove(m.id);counts.remove(m.id);});await save();},child:const Text('移除自訂商家')),
+      if(m.id.startsWith('local-'))TextButton(onPressed:() async {Navigator.pop(ctx);setState((){custom.removeWhere((x)=>x.id==m.id);favorites.remove(m.id);counts.remove(m.id);groups.remove(m.id);});await save();await prefs?.setString('smart_groups_v1',jsonEncode(groups));},child:const Text('移除自訂商家')),
     ])))));
   }
   Future<void> edit([Merchant? existing]) async {
@@ -344,7 +409,7 @@ class _HubHomeState extends State<HubHome> {
   Widget merchantIcon(Merchant m,{double size=48})=>Container(width:size,height:size,alignment:Alignment.center,
     decoration:BoxDecoration(color:routeColor(m).withValues(alpha:.14),borderRadius:BorderRadius.circular(15)),
     child:Icon(categoryIcon(m.provider=='Ocard'?'Ocard':m.category),color:routeColor(m),size:size*.51));
-  Widget routeTag(Merchant m)=>Text(m.routeLabel,maxLines:1,overflow:TextOverflow.ellipsis,
+  Widget routeTag(Merchant m)=>Text(m.routeLabel+(groups[m.id]==null?'':' · '+groups[m.id]!),maxLines:1,overflow:TextOverflow.ellipsis,
     style:TextStyle(color:routeColor(m),fontSize:12,fontWeight:FontWeight.w600));
   Widget favoriteButton(Merchant m)=>IconButton(tooltip:favorites.contains(m.id)?'取消收藏':'收藏',
     icon:Icon(favorites.contains(m.id)?Icons.star_rounded:Icons.star_border_rounded,color:favorites.contains(m.id)?Theme.of(context).colorScheme.primary:null),
@@ -365,7 +430,7 @@ class _HubHomeState extends State<HubHome> {
   Widget categoryPanel(List<String> cats)=>LayoutBuilder(builder:(context,box){
     final width=(box.maxWidth-8)/2;
     return Wrap(spacing:8,runSpacing:8,children:cats.where((c)=>c!='全部').map((c){
-      final number=all.where((m)=>c=='Ocard'?m.provider=='Ocard':m.category==c).length;
+      final number=all.where((m)=>matchesGroup(m,c,groups)).length;
       return SizedBox(width:width,child:Card(clipBehavior:Clip.antiAlias,child:InkWell(
         onTap:()=>setState((){category=c;routeFilter='全部';tab=0;}),
         child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[
@@ -377,7 +442,19 @@ class _HubHomeState extends State<HubHome> {
   Widget settingsRow(IconData icon,String title,String subtitle,{VoidCallback? onTap})=>ListTile(
     leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w600)),
     subtitle:Text(subtitle),trailing:onTap==null?null:const Icon(Icons.chevron_right),onTap:onTap);
-  void showWallet()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const WalletPage()));
+  Future<void> showWallet() async {
+    if(!mounted||_walletOpen)return;
+    _walletOpen=true;
+    try{await Navigator.of(context).push(MaterialPageRoute<void>(settings:const RouteSettings(name:'/hub-wallet'),builder:(_)=>const WalletPage()));}
+    finally{_walletOpen=false;}
+  }
+  Future<void> showReminders() async {
+    if(!mounted||_remindersOpen)return;
+    _remindersOpen=true;
+    try{await Navigator.of(context).push(MaterialPageRoute<void>(settings:const RouteSettings(name:'/hub-reminders'),builder:(_)=>const ReminderPage()));}
+    finally{_remindersOpen=false;}
+  }
+  void showUsage()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>UsagePage(merchants:List.of(all),counts:Map.of(counts),favorites:Set.of(favorites))));
   void showFeedback()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FeedbackPage(version:installedVersion)));
   void showHistory()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>HistoryPage(version:installedVersion)));
   Widget settingsPage()=>ListView(padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
@@ -393,6 +470,9 @@ class _HubHomeState extends State<HubHome> {
     const HubSection('會員管理'),
     HubPanel(padding:EdgeInsets.zero,child:Column(children:[
       settingsRow(Icons.wallet,'會員錢包','離線條碼、裝置解鎖及加密備份',onTap:showWallet),
+      const Divider(),settingsRow(Icons.event_available,'到期提醒','會員期限、優惠券與點數到期',onTap:showReminders),
+      const Divider(),settingsRow(Icons.bar_chart,'使用統計','本機會員入口開啟次數',onTap:showUsage),
+      if(Platform.isAndroid)...[const Divider(),settingsRow(Icons.widgets_outlined,'桌面小工具','長按主畫面 → 小工具 → Membership Hub')],
       const Divider(),settingsRow(Icons.sync,'更新商家資料',status,onTap:busy?null:()=>refresh()),
       const Divider(),settingsRow(Icons.add_card,'新增自訂會員','建立自己的會員入口',onTap:()=>edit()),
       const Divider(),settingsRow(Icons.playlist_add,'批次加入我的 Ocard 會員','依品牌名稱加入本機清單',onTap:importOcard)
@@ -418,8 +498,9 @@ class _HubHomeState extends State<HubHome> {
     ]))
   ]);
   @override Widget build(BuildContext context){
-    final cats=['全部','Ocard',...all.map((m)=>m.category).toSet().where((c)=>c!='全部'&&c!='Ocard')];
-    final list=all.where((m)=>m.matches(query)&&m.matchesRoute(routeFilter)&&(category=='全部'||m.category==category||(category=='Ocard'&&m.provider=='Ocard'))&&(tab!=2||favorites.contains(m.id))).toList()
+    final customNames=all.map((m)=>groups[m.id]).whereType<String>().toSet().toList()..sort();
+    final cats=['全部','Ocard',...all.map((m)=>m.category).toSet().where((c)=>c!='全部'&&c!='Ocard'),...customNames.map((n)=>groupPrefix+n)];
+    final list=all.where((m)=>(m.matches(query)||(groups[m.id]!=null&&Merchant.normalize(groups[m.id]!).contains(Merchant.normalize(query))))&&m.matchesRoute(routeFilter)&&matchesGroup(m,category,groups)&&(tab!=2||favorites.contains(m.id))).toList()
       ..sort((a,b){
         if(query.trim().isNotEmpty){final score=b.searchScore(query).compareTo(a.searchScore(query));if(score!=0)return score;}
         if(sortMode=='常用'){
@@ -435,8 +516,10 @@ class _HubHomeState extends State<HubHome> {
     return Scaffold(appBar:AppBar(title:Text(tab==1?'會員分類':tab==2?'我的收藏':tab==3?'設定':'Membership Hub',maxLines:1,overflow:TextOverflow.ellipsis),actions:[
       IconButton(tooltip:'問題回報',onPressed:showFeedback,icon:const Icon(Icons.feedback_outlined)),
       IconButton(tooltip:'版本更新紀錄',onPressed:showHistory,icon:const Icon(Icons.history)),
-      PopupMenuButton<String>(tooltip:'更多操作',onSelected:(v){if(v=='refresh')refresh();if(v=='add')edit();if(v=='import')importOcard();if(v=='wallet')showWallet();},itemBuilder:(_)=>[
+      PopupMenuButton<String>(tooltip:'更多操作',onSelected:(v){if(v=='refresh')refresh();if(v=='add')edit();if(v=='import')importOcard();if(v=='wallet')showWallet();if(v=='reminders')showReminders();if(v=='usage')showUsage();},itemBuilder:(_)=>[
         const PopupMenuItem(value:'wallet',child:Text('會員錢包')),
+        const PopupMenuItem(value:'reminders',child:Text('到期提醒')),
+        const PopupMenuItem(value:'usage',child:Text('使用統計')),
         PopupMenuItem(value:'refresh',enabled:ready&&!busy,child:const Text('更新商家資料')),
         PopupMenuItem(value:'add',enabled:ready,child:const Text('新增自訂商家')),
         PopupMenuItem(value:'import',enabled:ready,child:const Text('批次加入 Ocard 會員'))
@@ -463,6 +546,11 @@ class _HubHomeState extends State<HubHome> {
               Expanded(child:HubStat(value:all.where((m)=>m.provider=='Ocard').length.toString(),label:'Ocard'))
             ])))),
           if(tab==0&&overview)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,4,16,4),child:Card(clipBehavior:Clip.antiAlias,child:ListTile(leading:Icon(Icons.wallet,color:Theme.of(context).colorScheme.primary),title:const Text('會員錢包',style:TextStyle(fontWeight:FontWeight.w700)),subtitle:const Text('離線條碼 · 加密保存'),trailing:const Icon(Icons.chevron_right),onTap:showWallet)))),
+          if(tab==0&&overview)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,4,16,4),child:Row(children:[
+            Expanded(child:Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:showReminders,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.event_available,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),const Text('到期提醒',style:TextStyle(fontWeight:FontWeight.w700))]))))),
+            const SizedBox(width:8),
+            Expanded(child:Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:showUsage,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.bar_chart,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),const Text('使用統計',style:TextStyle(fontWeight:FontWeight.w700))])))))
+          ]))),
           if(tab==0&&overview&&frequent.isNotEmpty)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             const HubSection('常用會員',subtitle:'最近常用及已收藏的入口'),
             SizedBox(height:120*textScale.clamp(1.0,1.5).toDouble(),child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:frequent.take(8).length,
