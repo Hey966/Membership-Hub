@@ -17,7 +17,7 @@
 4. 在 main 手動執行 Build store releases，勾選 Play 簽署。成功後取得 `Membership-Hub-Play.aab`。先用 Play 測試軌驗證從 v1.9.0 覆蓋安裝與資料保留，再提交正式審核。
    - 公開文件尚未上線時，可同時勾選「internal testing only」，略過第 3 步的文件檢查，取得 `Membership-Hub-Play-internal-testing.aab`。此版 App 內不顯示隱私政策、條款與支援連結，只上傳到 Play「內部測試」，不得推廣到封閉／公開測試或正式版。
    - Play 不接受重複的版本代碼。內部測試用掉建置號 25 後，送審版須先在 `pubspec.yaml` 提高建置號（例如 `2.0.0+26`），再不勾選此選項重新建置。
-5. 依實際發行功能完成 Data safety（填答草稿見 [play-data-safety.md](play-data-safety.md)）、資料處理、內容分級、商店素材及必要測試。付費和雲端功能若之後啟用，需同步更新申報並驗證購買恢復、刪除帳號與資料等流程。
+5. 依實際發行功能完成 Data safety（填答草稿見 [play-data-safety.md](play-data-safety.md)）、商店資訊（文案草稿見 [play-store-listing.md](play-store-listing.md)）、資料處理、內容分級、商店素材及必要測試。付費和雲端功能若之後啟用，需同步更新申報並驗證購買恢復、刪除帳號與資料等流程。
 
 ## 官方參考
 
