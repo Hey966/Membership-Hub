@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'hub_ui.dart';
 import 'wallet_data.dart';
+import 'wallet_lifecycle.dart';
 
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
@@ -49,15 +50,26 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   void _notice(String message){if(mounted)setState(()=>_error=message);}
   Future<void> _unlock() async {
     if(_busy)return;
+    if(!_foreground){_notice('請先返回會員錢包，再進行裝置驗證。');return;}
     final session=++_session;
     setState((){_busy=true;_authenticating=true;_error='';});
     try{
       final ok=await _auth.authenticate(localizedReason:'解鎖你的本機會員錢包',biometricOnly:false,persistAcrossBackgrounding:false);
+      if(!mounted||session!=_session)return;
+      if(!ok){_notice('驗證未完成，請再次解鎖。');return;}
+      // Android's biometric/credential dialog may return success before the
+      // Flutter activity has regained window focus. Keep the wallet locked
+      // until foreground state is stable; never discard successful auth silently.
+      final resumed=await waitForWalletForeground(
+        isForeground:()=>_foreground,
+        isCurrent:()=>mounted&&session==_session,
+      );
+      if(!mounted||session!=_session)return;
+      if(!resumed){_notice('驗證成功，但 APP 尚未回到前景。請返回錢包並重新解鎖。');return;}
       _authenticating=false;
-      if(!mounted||session!=_session||!_foreground)return;
-      if(!ok){_notice('尚未解鎖。請使用裝置指紋、臉部辨識或系統密碼。');return;}
       final cards=await _store.read();
-      if(!mounted||session!=_session||!_foreground)return;
+      if(!mounted||session!=_session)return;
+      if(!_foreground){_lock();_notice('APP 已離開前景，請重新解鎖。');return;}
       setState((){_cards=cards;_mode=_pendingBackup==null?'list':'restore';});
     }catch(_){_notice('無法解鎖或讀取安全儲存。請確認手機已設定螢幕鎖；資料不會被自動清除。');}
     finally{_authenticating=false;if(mounted)setState(()=>_busy=false);}
