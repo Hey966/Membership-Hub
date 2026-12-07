@@ -138,16 +138,20 @@ jobs:
           bash tools/prepare.sh "$RUNNER_TEMP/membership_store" store
           python3 tools/check_store_manifest.py "$RUNNER_TEMP/membership_store/android/app/src/main/AndroidManifest.xml"
       - name: Build and verify store candidate (not for distribution)
+        env:
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+          SUPPORT_URL: ${{ vars.SUPPORT_URL }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/membership_store"
-          flutter build apk --release
+          flutter test
+          flutter build apk --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
           APK="$RUNNER_TEMP/membership_store/build/app/outputs/flutter-apk/app-release.apk"
           ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f | sort -V | tail -n 1)"
           test -n "$ANALYZER"
           "$ANALYZER" manifest print "$APK" > "$RUNNER_TEMP/store-manifest.xml"
           python3 "$GITHUB_WORKSPACE/tools/check_store_manifest.py" "$RUNNER_TEMP/store-manifest.xml"
-          flutter build appbundle --release
+          flutter build appbundle --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
       - uses: actions/upload-artifact@v4
         with:
           name: Membership-Hub-store-AAB-CI-only
@@ -169,10 +173,13 @@ jobs:
           channel: stable
           cache: true
       - name: Build unsigned iOS store candidate
+        env:
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+          SUPPORT_URL: ${{ vars.SUPPORT_URL }}
         run: |
           bash tools/prepare.sh "$RUNNER_TEMP/membership_ios_store" store
           cd "$RUNNER_TEMP/membership_ios_store"
-          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
   publish:
     needs: [android, ios, store_android, store_ios]
     if: needs.android.outputs.signed == 'true' && github.ref == 'refs/heads/main'

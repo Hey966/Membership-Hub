@@ -19,6 +19,7 @@ import 'build_profile.dart';
 import 'pro_access.dart';
 import 'pro_data.dart';
 import 'pro_pages.dart';
+import 'store_links.dart';
 
 final hubThemeMode=ValueNotifier<ThemeMode>(ThemeMode.system);
 Future<void> main() async {
@@ -26,7 +27,7 @@ Future<void> main() async {
   ProAccess? pro;
   try{
     final p=await SharedPreferences.getInstance();
-    pro=ProAccess(prefs:p,isStore:storeBuild);
+    if(!storeBuild||storeTestBuild)pro=ProAccess(prefs:p,isStore:storeBuild);
     hubLanguage.value=validLanguage(p.getString('hub_language'));
     final saved=p.getString('themeMode');
     hubThemeMode.value=ThemeMode.values.firstWhere((v)=>v.name==saved,orElse:()=>ThemeMode.system);
@@ -174,15 +175,9 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
       if(release==null||!release.newerThan(installedBuild)){
         final source=await UpdateService.sourceVersion();
         if(!mounted)return;
-        if(source.build>installedBuild){
-          final view=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-            title:Text(t('有新開發版本，尚未正式發布')),
-            content:Text(english?'Installed: v${installed.version}\nDevelopment source: v${source.version}\n\nNo newer official release is available. The build may still be running or awaiting signing.':'目前安裝：v${installed.version}\n最新原始碼：v${source.version}\n\n尚無可供自動安裝的新正式版本。可能仍在編譯，或尚未完成固定簽署。測試版需手動下載，且可能無法覆蓋安裝。'),
-            actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(t('關閉'))),
-              FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(t('查看建置進度')))]));
-          if(view==true)await openUrl('https://github.com/Hey966/Membership-Hub/actions');
-        }else if(!silent){
-          msg(release==null?t('尚無正式發布版本；目前安裝版本與開發版本比較無較新版本'):t('目前已是最新正式版本'));
+        if(!silent){
+          msg(source.build>installedBuild?t('有新開發版本，尚未正式發布'):
+            release==null?t('目前沒有可用的新版本'):t('目前已是最新正式版本'));
         }
         return;
       }
@@ -190,13 +185,12 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
         title:Text(t('發現新版本')),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(english?'Current: v$installedVersion':'目前版本：v$installedVersion'),Text(english?'Latest: v${release.version}':'最新版本：v${release.version}'),
-          SizedBox(height:12),Text(release.notes.isEmpty?t('版本更新'):release.notes),
-          if(Platform.isIOS)Padding(padding:EdgeInsets.only(top:12),child:Text(t('iOS 版本目前尚未簽署，不能直接安裝。可查看發布資訊。')))
+          const SizedBox(height:12),Text(bi('更新後可在版本紀錄查看修正內容。','See Version history for details after updating.')),
+          if(Platform.isIOS)Padding(padding:EdgeInsets.only(top:12),child:Text(bi('此裝置目前沒有可直接安裝的更新。','There is no update available to install on this device.')))
         ])),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(t('稍後'))),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(Platform.isAndroid?t('立即更新'):t('查看發布資訊')))]));
-      if(confirm!=true||!mounted)return;
-      if(!Platform.isAndroid){await openUrl(release.page);return;}
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(Platform.isAndroid?t('稍後'):t('關閉'))),
+          if(Platform.isAndroid)FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(t('立即更新')))]));
+      if(confirm!=true||!mounted||!Platform.isAndroid)return;
       if(!await UpdateService.canInstall()){
         if(!mounted)return;
         final allow=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
@@ -387,7 +381,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
       if(m.verifiedAt.isNotEmpty)Text(t('資料查證：')+m.verifiedAt),
       SizedBox(height:12),
       if(m.note.isNotEmpty)Text(m.note),
-      if(m.provider=='Ocard')Text(storeBuild?t('商店版不使用無障礙自動操作。請在 Ocard 手動選擇會員卡。'):Platform.isAndroid&&m.supportsOcardNavigation?t('先開啟已加入的會員卡；找不到時改查入會入口，是否加入由你確認。'):t('Ocard 平台入口；iOS 暫不支援跨 APP 自動導航。')),
+      if(m.provider=='Ocard')Text(storeBuild?bi('請在 Ocard 的會員卡分頁選擇品牌。','Choose the brand in Ocard’s membership cards tab.'):Platform.isAndroid&&m.supportsOcardNavigation?t('先開啟已加入的會員卡；找不到時改查入會入口，是否加入由你確認。'):t('Ocard 平台入口；iOS 暫不支援跨 APP 自動導航。')),
       if(m.supportsOcardNavigation&&m.ocardCardNames.isNotEmpty)Text(t('對應會員卡：')+m.ocardCardNames.first),
       HubSection(t('會員入口')),
       FilledButton.icon(onPressed:(){Navigator.pop(ctx);openMerchant(m);},icon:Icon(Icons.open_in_new),label:Text(!storeBuild&&Platform.isAndroid&&m.supportsOcardNavigation?t('直接進入會員卡'):t('開啟會員入口'))),
@@ -542,8 +536,10 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
     ])),
     HubSection(t('會員管理')),
     HubPanel(padding:EdgeInsets.zero,child:Column(children:[
-      settingsRow(Icons.tune,'Membership Hub Pro',bi('卡片外觀、標籤與進階工具','Card styles, tags and advanced tools'),onTap:showPro),
-      Divider(),
+      if(!storeBuild||storeTestBuild)...[
+        settingsRow(Icons.tune,'Membership Hub Pro',bi('卡片外觀、標籤與進階工具','Card styles, tags and advanced tools'),onTap:showPro),
+        Divider(),
+      ],
       settingsRow(Icons.wallet,t('會員錢包'),t('離線條碼、裝置解鎖及加密備份'),onTap:showWallet),
       Divider(),settingsRow(Icons.event_available,t('到期提醒'),t('會員期限、優惠券與點數到期'),onTap:showReminders),
       Divider(),settingsRow(Icons.bar_chart,t('使用統計'),t('本機會員入口開啟次數'),onTap:showUsage),
@@ -562,15 +558,19 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
         }),Divider(),
       ],
       settingsRow(Icons.privacy_tip_outlined,t('隱私與服務條款'),t('收藏與自訂入口僅儲存在本機，不需登入。'),onTap:showPrivacy),
-      Divider(),settingsRow(Icons.link,t('跳轉限制'),storeBuild?t('商店版不使用無障礙自動操作。請在 Ocard 手動選擇會員卡。'):t('Android 優先開啟 APP，未安裝才使用 Google Play；Ocard 自動導航需授權。iOS 優先已確認的 Universal Link，否則前往 App Store。'))
+      Divider(),settingsRow(Icons.link,t('跳轉限制'),storeBuild?bi('請在 Ocard 的會員卡分頁選擇品牌。','Choose the brand in Ocard’s membership cards tab.'):t('Android 優先開啟 APP，未安裝才使用 Google Play；Ocard 自動導航需授權。iOS 優先已確認的 Universal Link，否則前往 App Store。'))
     ])),
     HubSection(t('更新與支援')),
     HubPanel(padding:EdgeInsets.zero,child:Column(children:[
-      settingsRow(Icons.system_update,t('檢查 APP 更新'),storeBuild?t('商店版由應用程式商店更新。'):checkingUpdate?t('檢查中'):(english?'Current v$installedVersion':'目前 v$installedVersion'),onTap:checkingUpdate?null:()=>checkUpdate()),
+      settingsRow(Icons.system_update,storeBuild?bi('應用程式更新','App updates'):t('檢查 APP 更新'),storeBuild?bi('請至應用程式商店更新。','Update through your app store.'):checkingUpdate?t('檢查中'):(english?'Current v$installedVersion':'目前 v$installedVersion'),onTap:storeBuild||checkingUpdate?null:()=>checkUpdate()),
       Divider(),settingsRow(Icons.help_outline,t('功能說明'),bi('各項操作教學、限制與常見問題','Instructions, limitations and troubleshooting'),onTap:()=>showHelp()),
       Divider(),settingsRow(Icons.history,t('版本更新紀錄'),t('查看各版本修正內容與方法'),onTap:showHistory),
-      Divider(),settingsRow(Icons.feedback_outlined,t('問題回報'),t('免登入傳送至私人回報庫'),onTap:showFeedback),
-      Divider(),settingsRow(Icons.fact_check_outlined,t('會員入口查核'),t('公開來源查核；會員卡仍以實機結果為準'),onTap:()=>openUrl('https://github.com/Hey966/Membership-Hub/blob/main/docs/route-audit-2026-12-06.md'))
+      if(!storeBuild)...[
+        Divider(),settingsRow(Icons.feedback_outlined,t('問題回報'),bi('回報使用問題或提供建議','Report a problem or suggest an improvement'),onTap:showFeedback),
+      ],
+      if(supportUrl!=null)...[
+        Divider(),settingsRow(Icons.support_agent,bi('使用支援','Support'),bi('取得聯絡與支援資訊','Contact and support information'),onTap:()=>openUrl(supportUrl!)),
+      ],
     ]))
   ]);
   @override Widget build(BuildContext context){
@@ -593,7 +593,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
     final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
     final useGrid=gridView&&MediaQuery.sizeOf(context).width>=340&&textScale<=1.5;
     return Scaffold(appBar:AppBar(title:Text(tab==1?t('會員分類'):tab==2?t('我的收藏'):tab==3?t('設定'):'Membership Hub',maxLines:1,overflow:TextOverflow.ellipsis),actions:[
-      IconButton(tooltip:t('問題回報'),onPressed:showFeedback,icon:Icon(Icons.feedback_outlined)),
+      if(!storeBuild)IconButton(tooltip:t('問題回報'),onPressed:showFeedback,icon:Icon(Icons.feedback_outlined)),
       IconButton(tooltip:t('版本更新紀錄'),onPressed:showHistory,icon:Icon(Icons.history)),
       PopupMenuButton<String>(tooltip:t('更多操作'),onSelected:(v){if(v=='refresh')refresh();if(v=='add')edit();if(v=='import')importOcard();if(v=='wallet')showWallet();if(v=='reminders')showReminders();if(v=='usage')showUsage();if(v=='help')showHelp();},itemBuilder:(_)=>[
         PopupMenuItem(value:'help',child:Text(t('功能說明'))),

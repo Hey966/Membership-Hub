@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:membership_hub/hub_language.dart';
 import 'package:membership_hub/help_center.dart';
+import 'package:membership_hub/store_links.dart';
+import 'dart:io';
 
 void main(){
   setUp(()=>hubLanguage.value='zh-TW');
@@ -18,6 +20,19 @@ void main(){
     expect(t('會員卡 A'),'會員卡 A');
     expect(helpTopics.map((v)=>v.id).toSet().length,helpTopics.length);
     expect(helpTopics.every((v)=>v.zhBody.isNotEmpty&&v.enBody.isNotEmpty),isTrue);
+  });
+  test('public support links exclude repository and unsafe URLs',(){
+    expect(publicSupportLink('https://example.com/support'),'https://example.com/support');
+    for(final value in ['', 'http://example.com/privacy', 'https://user@example.com/support',
+        'https://github.com/Hey966/Membership-Hub/issues', 'https://raw.githubusercontent.com/x',
+        'https://hey966.github.io/privacy']){
+      expect(publicSupportLink(value),isNull);
+    }
+  });
+  test('user-facing guides and history do not mention the repository host',(){
+    final copy=[for(final topic in helpTopics)...[topic.zh,topic.en,topic.zhBody,topic.enBody]].join(' ');
+    expect(copy.toLowerCase(),isNot(contains('github')));
+    expect(File('assets/version_history.json').readAsStringSync().toLowerCase(),isNot(contains('github')));
   });
   testWidgets('English help search opens the correct feature',(tester) async {
     hubLanguage.value='en';
