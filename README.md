@@ -1,5 +1,5 @@
 # Membership-Hub
-跨平台會員快速搜尋與跳轉系統（自用，不上架）。
+跨平台會員快速搜尋與跳轉系統。v2.0.0 採 Google Play 與 App Store 發行流程。
 
 Flutter / Dart，共用 Android、iOS 程式碼。第一版為 MVP。
 
@@ -9,14 +9,13 @@ Flutter / Dart，共用 Android、iOS 程式碼。第一版為 MVP。
 - 商家資料：assets/merchants.json；手動更新及離線快取。未提供入口的欄位留空，不猜測。
 - 不收集帳密，收藏及自訂資料只存在裝置。初期以字母圖示代替正式商標。
 
-## 編譯
-GitHub Actions > Build mobile > Run workflow（或推送後自動執行）。
-tools/prepare.sh 以 Flutter SDK 建立平台專案，再覆蓋本儲存庫的程式及 Android bridge。
-Android 正式版以固定金鑰簽署。Actions 的 `Membership-Hub-Android-Preview-Standalone` 是使用獨立套件名稱的測試版，可與正式版並存。iOS 產出無簽署 .app ZIP，正式安裝仍需簽署。
-本地有 Flutter SDK 時：bash tools/prepare.sh /tmp/membership_hub；cd /tmp/membership_hub；flutter analyze；flutter test；flutter build apk --debug。
-商家資料來源記錄於 JSON。商家 App 主頁與 LINE 官方帳號不保證直達會員條碼。
+## v2.0.0 商店建置
 
-## v1.9.0 開發進度
+提交至 main 或 feature/v2.0.0 會驗證商店版。Android 送審檔須在 main 的 Build store releases 手動選擇 Play 簽署。流程見[上架說明](docs/store-readiness.md)與 [v2.0.0 交接](docs/v2.0.0-handoff.md)。
+
+本地可執行 `bash tools/prepare.sh /tmp/membership_hub`，再於產出目錄執行 `flutter analyze` 與 `flutter test`。請指定空目錄。
+
+## v1.9.0 歷史紀錄
 
 - 完整還原會先顯示四項資料數量。確認後才寫入本機。
 - 預覽版使用自己的資料空間。可在支援完整加密備份的版本匯出，再從預覽版的錢包選擇「還原完整備份」。

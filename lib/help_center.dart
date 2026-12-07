@@ -106,12 +106,12 @@ Widget helpAction(BuildContext context,String topic)=>IconButton(
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
 
-  Future<void> _openPolicy(BuildContext context,String address) async {
+  Future<void> _openPublicDocument(BuildContext context,String address,String error) async {
     try {
       if(await launchUrl(Uri.parse(address),mode:LaunchMode.externalApplication))return;
     }catch(_){}
     if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content:Text(bi('目前無法開啟隱私權政策。','The privacy policy is currently unavailable.')),
+      content:Text(error),
     ));
   }
 
@@ -119,7 +119,12 @@ class PrivacyPage extends StatelessWidget {
     HubSection(bi('隱私告知與使用說明','Privacy notice and usage terms')),
     if(privacyPolicyUrl!=null)
       ListTile(title:Text(bi('隱私權政策','Privacy policy')),trailing:const Icon(Icons.open_in_new),
-        onTap:()=>_openPolicy(context,privacyPolicyUrl!)),
+        onTap:()=>_openPublicDocument(context,privacyPolicyUrl!,
+          bi('目前無法開啟隱私權政策。','The privacy policy is currently unavailable.'))),
+    if(termsOfServiceUrl!=null)
+      ListTile(title:Text(bi('服務條款','Terms of service')),trailing:const Icon(Icons.open_in_new),
+        onTap:()=>_openPublicDocument(context,termsOfServiceUrl!,
+          bi('目前無法開啟服務條款。','The terms of service are currently unavailable.'))),
     HubSection(bi('本機資料','Local data')),
     HubPanel(child:Text(bi('收藏、自訂入口、群組、使用統計、提醒與設定儲存在裝置上。錢包使用裝置安全儲存及系統驗證。相機與圖片辨識在裝置上執行，選取的圖片及條碼不會由本 App 上傳。加密備份由你選擇存放位置。','Favorites, custom entries, groups, usage statistics, reminders and settings are stored on your device. The wallet uses secure storage and device authentication. Camera and image scanning run on-device, and the app does not upload selected images or barcodes. You choose where encrypted backups are saved.'))),
     HubSection(bi('網路連線','Network access')),

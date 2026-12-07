@@ -1,19 +1,27 @@
-name: Build mobile
+name: Build store releases
 on:
   push:
-    branches: [main, feature/pro-1.7.0, feature/v1.8.0, feature/v1.9.0]
+    branches: [main, feature/v2.0.0]
   workflow_dispatch:
+    inputs:
+      build_play_submission:
+        description: Sign the Android App Bundle for Google Play (main only)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: mobile-${{ github.ref }}
+  group: store-${{ github.ref }}-${{ inputs.build_play_submission || false }}
   cancel-in-progress: true
+env:
+  PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+  TERMS_OF_SERVICE_URL: ${{ vars.TERMS_OF_SERVICE_URL }}
+  SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+
 jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    outputs:
-      signed: ${{ steps.sign.outputs.signed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,179 +32,64 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: bash tools/prepare.sh "$RUNNER_TEMP/membership_hub"
-      - name: Analyze and test
-        run: |
-          cd "$RUNNER_TEMP/membership_hub"
-          flutter analyze --no-fatal-infos
-          flutter test
-      - name: Validate feedback backend
-        run: |
-          node backend/test-feedback.mjs
-          node backend/test-pro.mjs
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build APK (retry transient network errors)
+      - name: Check submission configuration
+        if: inputs.build_play_submission
         env:
-          FEEDBACK_ENDPOINT: https://membership-hub-feedback.netlify.app/api/feedback
-        run: |
-          cd "$RUNNER_TEMP/membership_hub"
-          set -o pipefail
-          for attempt in 1 2 3 4; do
-            if flutter build apk --release --dart-define=FEEDBACK_ENDPOINT="${FEEDBACK_ENDPOINT:-}" 2>&1 | tee "$RUNNER_TEMP/apk-build.log"; then
-              exit 0
-            fi
-            if ! grep -Eqi '429|Too Many Requests|503|502|504|Connection timed out|Read timed out|Connection reset|temporary failure' "$RUNNER_TEMP/apk-build.log"; then
-              exit 1
-            fi
-            if [[ "$attempt" == 4 ]]; then exit 1; fi
-            delay=$((attempt * 60))
-            echo "::warning::Transient dependency server failure; retrying after ${delay}s."
-            sleep "$delay"
-          done
-          exit 1
-      - name: Sign APK with persistent private key (if configured)
-        id: sign
-        if: github.ref == 'refs/heads/main'
-        env:
-          SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+          PLAY_APP_SIGNING_SHA256: ${{ vars.PLAY_APP_SIGNING_SHA256 }}
         run: |
           set -euo pipefail
-          mkdir -p dist
-          APK="$RUNNER_TEMP/membership_hub/build/app/outputs/flutter-apk/app-release.apk"
-          if [[ -z "$SIGNING_BUNDLE" ]]; then
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Private signing key missing. No production APK will be distributed."
-            exit 0
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run the Play submission build from main."
+            exit 1
           fi
-          umask 077
-          KEY="$RUNNER_TEMP/membership-release.p12"
-          trap 'rm -f "$KEY"' EXIT
-          export KEY
-          python3 - <<'PY'
-          import base64,json,os,pathlib
-          data=json.loads(os.environ['SIGNING_BUNDLE'])
-          pathlib.Path(os.environ['KEY']).write_bytes(base64.b64decode(data['keystore'],validate=True))
-          PY
-          KEYSTORE_PASSWORD="$(python3 -c 'import json,os; print(json.loads(os.environ["SIGNING_BUNDLE"])["password"])')"
-          KEY_ALIAS="$(python3 -c 'import json,os; print(json.loads(os.environ["SIGNING_BUNDLE"])["alias"])')"
-          export KEYSTORE_PASSWORD
-          echo "::add-mask::$KEYSTORE_PASSWORD"
-          unset SIGNING_BUNDLE
-
-          SIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
-          "$SIGNER" sign --ks "$KEY" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out dist/Membership-Hub.apk "$APK"
-          bash tools/check_release_signer.sh "$SIGNER" dist/Membership-Hub.apk
-          ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f | sort -V | tail -n 1)"
-          test "$("$ANALYZER" manifest application-id dist/Membership-Hub.apk)" = com.hey966.membership_hub
-          test "$("$ANALYZER" manifest version-code dist/Membership-Hub.apk)" = "$(sed -n 's/^version: [^+]*+//p' pubspec.yaml)"
-          echo "signed=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        if: steps.sign.outputs.signed == 'true'
-        with:
-          name: Membership-Hub-Android
-          path: dist/*.apk
-          if-no-files-found: error
-  ios:
-    runs-on: macos-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: bash tools/prepare.sh "$RUNNER_TEMP/membership_hub"
-      - name: Build unsigned iOS app
-        env:
-          FEEDBACK_ENDPOINT: https://membership-hub-feedback.netlify.app/api/feedback
-        run: |
-          cd "$RUNNER_TEMP/membership_hub"
-          flutter build ios --release --no-codesign --dart-define=FEEDBACK_ENDPOINT="${FEEDBACK_ENDPOINT:-}"
-          mkdir -p "$GITHUB_WORKSPACE/dist"
-          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "$GITHUB_WORKSPACE/dist/Membership-Hub-iOS-unsigned.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Membership-Hub-iOS-unsigned
-          path: dist/Membership-Hub-iOS-unsigned.zip
-          if-no-files-found: error
-  store_android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+          app_certificate="${PLAY_APP_SIGNING_SHA256,,}"
+          app_certificate="${app_certificate//:/}"
+          if [[ "$app_certificate" != 45f668aa6092eb1ac821ac5f1000fe21f01f5c680f7d7c1da5384704e5f0f6bf ]]; then
+            echo "::error::Register the existing app signing key in Play Console, then set PLAY_APP_SIGNING_SHA256 to the Play app signing certificate."
+            exit 1
+          fi
+          dart tools/check_store_documents.dart
       - uses: gradle/actions/setup-gradle@v4
-      - name: Prepare isolated store profile
-        env:
-          PLAY_SANDBOX_VERIFIER: ${{ vars.PLAY_SANDBOX_VERIFIER }}
+      - name: Prepare and test
         run: |
-          bash tools/prepare.sh "$RUNNER_TEMP/membership_store" store
+          bash tools/prepare.sh "$RUNNER_TEMP/membership_store"
           python3 tools/check_store_manifest.py "$RUNNER_TEMP/membership_store/android/app/src/main/AndroidManifest.xml"
-      - name: Build and verify store candidate (not for distribution)
-        env:
-          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
-          SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+          cd "$RUNNER_TEMP/membership_store"
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build and inspect the Android App Bundle
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/membership_store"
-          flutter test
-          flutter build apk --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
-          APK="$RUNNER_TEMP/membership_store/build/app/outputs/flutter-apk/app-release.apk"
-          ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f | sort -V | tail -n 1)"
-          test -n "$ANALYZER"
-          "$ANALYZER" manifest print "$APK" > "$RUNNER_TEMP/store-manifest.xml"
-          python3 "$GITHUB_WORKSPACE/tools/check_store_manifest.py" "$RUNNER_TEMP/store-manifest.xml"
-          test "$("$ANALYZER" manifest application-id "$APK")" = com.hey966.membership_hub
-          flutter build appbundle --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Membership-Hub-store-AAB-CI-only
-          path: |
-            ${{ runner.temp }}/membership_store/build/app/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-  preview_android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build standalone Android preview
+          flutter build appbundle --release \
+            --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" \
+            --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL" \
+            --dart-define=SUPPORT_URL="$SUPPORT_URL"
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          bundletool="$RUNNER_TEMP/bundletool.jar"
+          curl -fsSL --retry 3 -o "$bundletool" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $bundletool" | sha256sum -c
+          java -jar "$bundletool" validate --bundle="$bundle"
+          java -jar "$bundletool" dump manifest --bundle="$bundle" --module=base > "$RUNNER_TEMP/store-manifest.xml"
+          python3 "$GITHUB_WORKSPACE/tools/check_store_manifest.py" "$RUNNER_TEMP/store-manifest.xml" --pubspec pubspec.yaml
+      - name: Sign the store submission
+        if: inputs.build_play_submission
         env:
-          PREVIEW_INSTALL_ID: ${{ github.run_id }}_${{ github.run_attempt }}
-          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
-          SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+          PLAY_UPLOAD_SIGNING_BUNDLE: ${{ secrets.PLAY_UPLOAD_SIGNING_BUNDLE }}
+          PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
         run: |
-          set -euo pipefail
-          bash tools/prepare.sh "$RUNNER_TEMP/membership_preview" preview
-          cd "$RUNNER_TEMP/membership_preview"
-          flutter build apk --release --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
-          APK="$RUNNER_TEMP/membership_preview/build/app/outputs/flutter-apk/app-release.apk"
-          ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f | sort -V | tail -n 1)"
-          test "$("$ANALYZER" manifest application-id "$APK")" = "com.hey966.membership_hub.preview.r$PREVIEW_INSTALL_ID"
-          "$ANALYZER" manifest print "$APK" > "$RUNNER_TEMP/preview-manifest.xml"
-          python3 "$GITHUB_WORKSPACE/tools/check_store_manifest.py" "$RUNNER_TEMP/preview-manifest.xml"
-          cp "$APK" "$RUNNER_TEMP/Membership-Hub-Preview.apk"
+          bash tools/sign_play_bundle.sh \
+            "$RUNNER_TEMP/membership_store/build/app/outputs/bundle/release/app-release.aab" \
+            "$RUNNER_TEMP/Membership-Hub-Play.aab"
       - uses: actions/upload-artifact@v4
+        if: inputs.build_play_submission
         with:
-          name: Membership-Hub-Android-Preview-Standalone
-          path: ${{ runner.temp }}/Membership-Hub-Preview.apk
+          name: Membership-Hub-Google-Play
+          path: ${{ runner.temp }}/Membership-Hub-Play.aab
           if-no-files-found: error
-  store_ios:
+
+  ios:
+    if: ${{ !inputs.build_play_submission }}
     runs-on: macos-latest
     timeout-minutes: 35
     steps:
@@ -205,52 +98,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Build unsigned iOS store candidate
-        env:
-          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
-          SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+      - name: Verify App Store source compiles
         run: |
-          bash tools/prepare.sh "$RUNNER_TEMP/membership_ios_store" store
-          cd "$RUNNER_TEMP/membership_ios_store"
-          flutter build ios --release --no-codesign --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" --dart-define=SUPPORT_URL="$SUPPORT_URL"
-  publish:
-    needs: [android, ios, store_android, store_ios, preview_android]
-    if: needs.android.outputs.signed == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify production feedback write before initial activation
-        run: |
-          if grep -qx 'version: 1.2.1+16' pubspec.yaml; then
-            node backend/smoke-feedback.mjs
-          fi
-      - uses: actions/download-artifact@v4
-        with:
-          name: Membership-Hub-Android
-          path: dist
-      - uses: actions/download-artifact@v4
-        with:
-          name: Membership-Hub-iOS-unsigned
-          path: dist
-      - name: Publish synchronized version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          VERSION="$(sed -n 's/^version: //p' pubspec.yaml)"
-          TAG="v${VERSION%+*}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Version already published; increment pubspec.yaml for the next release."
-            exit 0
-          fi
-          python3 - <<'PY'
-          import hashlib,json,pathlib,re
-          version,build=re.search(r'^version: (\d+\.\d+\.\d+)\+(\d+)$',pathlib.Path('pubspec.yaml').read_text(),re.M).groups()
-          apk=pathlib.Path('dist/Membership-Hub.apk')
-          manifest={'version':version,'build':int(build),'notes':pathlib.Path('CHANGELOG.md').read_text(),'androidSha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'androidUrl':f'https://github.com/Hey966/Membership-Hub/releases/download/v{version}/Membership-Hub.apk'}
-          pathlib.Path('dist/update.json').write_text(json.dumps(manifest,ensure_ascii=False))
-          PY
-          gh release create "$TAG" dist/Membership-Hub.apk dist/Membership-Hub-iOS-unsigned.zip dist/update.json --target "$GITHUB_SHA" --title "$TAG" --notes-file CHANGELOG.md --draft
-          gh release edit "$TAG" --draft=false --latest
+          bash tools/prepare.sh "$RUNNER_TEMP/membership_store"
+          cd "$RUNNER_TEMP/membership_store"
+          flutter build ios --release --no-codesign \
+            --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" \
+            --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL" \
+            --dart-define=SUPPORT_URL="$SUPPORT_URL"

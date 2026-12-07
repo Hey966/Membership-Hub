@@ -1,5 +1,12 @@
 [
   {
+    "version": "2.0.0",
+    "changes": "新增公開服務條款入口",
+    "method": "商店版可從隱私與服務條款頁開啟公開文件。",
+    "changesEn": "Added a link to the published terms of service",
+    "methodEn": "Store builds can open the published document from Privacy and Terms."
+  },
+  {
     "version": "1.9.0",
     "changes": "完整還原前核對資料，Android 預覽版可與正式版並存",
     "method": "先解密並顯示卡片、自訂入口、收藏與提醒數量，確認後才寫入。正式 APK 驗證既有簽署憑證，預覽 APK 使用獨立套件名稱。",
