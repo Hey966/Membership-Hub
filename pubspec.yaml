@@ -3,7 +3,7 @@ description: Personal membership launcher for Taiwan.
 publish_to: none
 version: 1.4.0+18
 environment:
-  sdk: '>=3.6.0 <4.0.0'
+  sdk: '>=3.10.0 <4.0.0'
 dependencies:
   flutter:
     sdk: flutter
@@ -14,7 +14,7 @@ dependencies:
   http: ^1.3.0
   crypto: ^3.0.6
   path_provider: ^2.1.5
-  package_info_plus: ^8.3.0
+  package_info_plus: 10.2.2
   flutter_secure_storage: 10.3.4
   local_auth: 3.0.2
   cryptography: 2.9.0
