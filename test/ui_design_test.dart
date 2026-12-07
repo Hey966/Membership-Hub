@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:membership_hub/hub_ui.dart';
@@ -28,9 +30,27 @@ void main(){
     });
   }
   testWidgets('history includes current and prior versions',(tester) async {
-    await tester.pumpWidget(MaterialApp(theme:HubDesign.theme(Brightness.light),home:const HistoryPage(version:'1.3.0')));
+    // Read the actual bundled history rather than a hardcoded release.
+    final entries=jsonDecode(File('assets/version_history.json').readAsStringSync()) as List;
+    expect(entries.length,greaterThanOrEqualTo(2));
+    final current=entries.first['version'] as String;
+    final prior=entries[1]['version'] as String;
+    final manifest=File('pubspec.yaml').readAsStringSync();
+    final version=RegExp(r'^version:\s*(\d+\.\d+\.\d+)\+\d+\s*
+  });
+}
+,multiLine:true).firstMatch(manifest)?.group(1);
+    expect(current,version);
+    expect(prior,isNot(current));
+    await tester.pumpWidget(MaterialApp(theme:HubDesign.theme(Brightness.light),home:HistoryPage(version:current)));
     await tester.pumpAndSettle();
-    expect(find.text('v1.3.0 · 目前版本'),findsOneWidget);
+    final currentCard=find.text('v$current · 目前版本');
+    await tester.scrollUntilVisible(currentCard,160,scrollable:find.byType(Scrollable));
+    expect(currentCard,findsOneWidget);
+    final priorCard=find.text('v$prior');
+    await tester.scrollUntilVisible(priorCard,160,scrollable:find.byType(Scrollable));
+    expect(priorCard,findsOneWidget);
+    expect(find.text('v$prior · 目前版本'),findsNothing);
     expect(tester.takeException(),isNull);
   });
 }
