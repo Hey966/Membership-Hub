@@ -154,6 +154,11 @@ jobs:
           path: |
             ${{ runner.temp }}/membership_store/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Membership-Hub-store-APK-CI-only
+          path: ${{ runner.temp }}/membership_store/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
   store_ios:
     runs-on: macos-latest
     timeout-minutes: 35

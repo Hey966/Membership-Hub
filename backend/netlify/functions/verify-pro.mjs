@@ -11,6 +11,7 @@ export function hasTestEntitlement(purchase) {
     Array.isArray(purchase.productLineItem) &&
     purchase.productLineItem.some(item => item?.productId === product &&
       item.productOfferDetails?.consumptionState === 'CONSUMPTION_STATE_YET_TO_BE_CONSUMED' &&
+      Number.isInteger(item.productOfferDetails.refundableQuantity) &&
       item.productOfferDetails.refundableQuantity > 0 &&
       !item.productOfferDetails.rentOfferDetails);
 }
