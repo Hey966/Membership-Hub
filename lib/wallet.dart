@@ -26,6 +26,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   List<WalletCard>? _cards;
   WalletCard? _selected;
   Uint8List? _pendingBackup;
+  AppBackup? _reviewedBackup;
   WalletScan? _pendingScan;
   bool _pendingFullBackup=false,_appRestoreInProgress=false;
   final _name=TextEditingController(),_data=TextEditingController(),_pass=TextEditingController(),_confirm=TextEditingController();
@@ -45,6 +46,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   void _lock(){
     _session++;
     _pendingScan=null;
+    _reviewedBackup=null;
     _cards=null;_selected=null;_mode='list';_clearFields();
     if(mounted)setState((){});
   }
@@ -53,7 +55,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   }
   @override void dispose(){
     WidgetsBinding.instance.removeObserver(this);
-    _session++;_cards=null;_selected=null;_pendingBackup=null;_pendingScan=null;
+    _session++;_cards=null;_selected=null;_pendingBackup=null;_pendingScan=null;_reviewedBackup=null;
     _name.dispose();_data.dispose();_pass.dispose();_confirm.dispose();
     _secure(false);super.dispose();
   }
@@ -88,7 +90,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
     }catch(_){_notice(t('無法解鎖或讀取安全儲存。請確認手機已設定螢幕鎖；資料不會被自動清除。'));}
     finally{_authenticating=false;if(mounted)setState(()=>_busy=false);}
   }
-  void _backToList(){setState((){_selected=null;_pendingBackup=null;_mode='list';_error='';_clearFields();});}
+  void _backToList(){setState((){_selected=null;_pendingBackup=null;_reviewedBackup=null;_mode='list';_error='';_clearFields();});}
   void _edit({WalletCard? card,WalletScan? scan}){
     setState((){
       _clearFields();_selected=card;_mode='edit';_error='';
@@ -201,12 +203,22 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
     finally{if(mounted)setState(()=>_busy=false);}
   }
   Future<void> _restore() async {
-    if(_busy||_cards==null||_pendingBackup==null||!_replace)return;
+    if(_busy||_cards==null||_pendingBackup==null||(!_pendingFullBackup&&!_replace))return;
     final session=_session;final bytes=_pendingBackup!,password=_pass.text;
     setState((){_busy=true;_error='';});
     try{
       if(_pendingFullBackup){
-        final backup=await AppBackup.decrypt(bytes,password);
+        final backup=_reviewedBackup;
+        if(backup==null){
+          final decoded=await AppBackup.decrypt(bytes,password);
+          if(!mounted||session!=_session||!_foreground)return;
+          setState((){
+            _pass.clear();
+            _reviewedBackup=decoded;
+            _mode='full-restore-review';
+          });
+          return;
+        }
         final prefs=await SharedPreferences.getInstance();
         if(!mounted||session!=_session||!_foreground)return;
         setState(()=>_appRestoreInProgress=true);
@@ -225,6 +237,24 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
       _notice(t('還原失敗：密碼錯誤、檔案損壞或安全儲存不可用。'));
     }
     finally{if(mounted)setState((){_busy=false;_appRestoreInProgress=false;});}
+  }
+  Widget _fullRestoreReview() {
+    final summary=_reviewedBackup!.summary;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        HubHero(
+          title:bi('核對要移轉的資料','Review the data to transfer'),
+          subtitle:bi('套用後會取代這個 App 目前的本機資料。','Applying this backup replaces the local data in this app.'),
+          icon:Icons.unarchive_outlined,
+        ),
+        const SizedBox(height:16),
+        Text(bi('會員卡：${summary.cards} 張','Wallet cards: ${summary.cards}')),
+        Text(bi('自訂入口：${summary.customEntries} 個','Custom entries: ${summary.customEntries}')),
+        Text(bi('收藏：${summary.favorites} 個','Favorites: ${summary.favorites}')),
+        Text(bi('提醒：${summary.reminders} 筆','Reminders: ${summary.reminders}')),
+        const SizedBox(height:12),
+        FilledButton(onPressed:_busy?null:_restore,child:Text(bi('套用備份','Apply backup'))),
+        TextButton(onPressed:_busy?null:_backToList,child:Text(t('取消'))),
+    ]);
   }
   Widget _password(TextEditingController controller,String label)=>TextField(controller:controller,enabled:!_busy,obscureText:true,autocorrect:false,enableSuggestions:false,maxLength:128,decoration:InputDecoration(labelText:label));
   Widget _errorText()=>_error.isEmpty?SizedBox.shrink():Padding(padding:EdgeInsets.symmetric(vertical:10),child:Text(_error));
@@ -319,9 +349,14 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
     Text(t('請使用至少 12 字元的強密碼。密碼不會儲存，遺失無法找回。')),
     SizedBox(height:12),_password(_pass,t('備份密碼')),
     if(!restoring)_password(_confirm,t('再次輸入密碼')),
-    if(restoring)CheckboxListTile(value:_replace,onChanged:_busy?null:(v)=>setState(()=>_replace=v??false),title:Text(full?bi('確認以備份取代目前本機資料。','Replace the current local data with this backup.'):t('確認以備份完整取代目前會員錢包。'))),
+    if(restoring&&!full)CheckboxListTile(value:_replace,onChanged:_busy?null:(v)=>setState(()=>_replace=v??false),title:Text(t('確認以備份完整取代目前會員錢包。'))),
     _errorText(),
-    FilledButton(onPressed:_busy||(restoring&&!_replace)?null:(restoring?_restore:()=>_export(full:full)),child:Text(_busy?t('處理中…'):restoring?t('確認還原'):t('加密並儲存檔案'))),
+    FilledButton(
+      onPressed:_busy||(restoring&&!full&&!_replace)?null:(restoring?_restore:()=>_export(full:full)),
+      child:Text(_busy?t('處理中…'):restoring
+        ?(full?bi('檢查備份','Review backup'):t('確認還原'))
+        :t('加密並儲存檔案')),
+    ),
     TextButton(onPressed:_busy?null:_backToList,child:Text(t('取消')))
   ]);
   @override Widget build(BuildContext context)=>PopScope(
@@ -332,6 +367,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
       if(_cards==null)_locked() else switch(_mode){
         'edit'=>_editor(),'show'=>_preview(),'export'=>_backupForm(false),'restore'=>_backupForm(true),
         'full-export'=>_backupForm(false,full:true),'full-restore'=>_backupForm(true,full:true),
+        'full-restore-review'=>_fullRestoreReview(),
         'delete'=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(t('確定刪除此會員卡？此操作無法復原。')),_errorText(),
           FilledButton(onPressed:_busy?null:()=>_write(_cards!.where((c)=>c.id!=_selected!.id).toList()),child:Text(t('確認刪除'))),

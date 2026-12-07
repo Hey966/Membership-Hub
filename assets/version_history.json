@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.9.0",
+    "changes": "完整還原前核對資料，Android 預覽版可與正式版並存",
+    "method": "先解密並顯示卡片、自訂入口、收藏與提醒數量，確認後才寫入。正式 APK 驗證既有簽署憑證，預覽 APK 使用獨立套件名稱。",
+    "changesEn": "Review full backups before restoring and install Android previews alongside the release",
+    "methodEn": "Decrypt and show the counts of cards, custom entries, favorites and reminders before writing. Official APKs check the existing signing certificate. Preview APKs use separate application IDs."
+  },
+  {
     "version": "1.8.0",
     "changes": "會員錢包掃碼、完整備份還原、公開入口檢查、自訂排序及重複提示",
     "method": "使用裝置本機辨識，確認後才存入錢包。完整加密備份包含錢包、收藏、提醒與本機設定。商家詳情可檢查公開網址。",

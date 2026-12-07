@@ -41,6 +41,7 @@ void main(){
     final decoded=await AppBackup.decrypt(bytes,password);
     expect(decoded.cards.single.data,card.data);
     expect(decoded.preferences['favorites'],['original']);
+    expect(decoded.summary,(cards:1,customEntries:0,favorites:1,reminders:0));
     expect(decoded.preferences.containsKey('pro_recheck_v1'),isFalse);
     await expectLater(AppBackup.decrypt(bytes,'another wrong but long password'),throwsA(anything));
     final payload=jsonDecode(utf8.decode(bytes)) as Map;

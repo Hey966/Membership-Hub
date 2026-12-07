@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:?Pass an empty build directory}"
 PROFILE="${2:-github}"
-[[ "$PROFILE" == github || "$PROFILE" == store || "$PROFILE" == store-test ]] || { echo "Unknown distribution profile"; exit 1; }
+[[ "$PROFILE" == github || "$PROFILE" == store || "$PROFILE" == store-test || "$PROFILE" == preview ]] || { echo "Unknown distribution profile"; exit 1; }
 mkdir -p "$TARGET"
 flutter create --no-pub --platforms=android,ios --org com.hey966 --project-name membership_hub "$TARGET"
 rm -rf "$TARGET/test"
@@ -22,9 +22,10 @@ cp "$ROOT/platform/ios/HubSmart.swift" "$TARGET/ios/Runner/AppDelegate.swift"
 mkdir -p "$TARGET/android/app/src/main/res/xml"
 cp "$ROOT/platform/android/ocard_navigation.xml" "$TARGET/android/app/src/main/res/xml/ocard_navigation.xml"
 python3 - "$TARGET" "$ROOT/assets/merchants.json" "$PROFILE" <<'PY'
-import json, os, pathlib, sys, xml.etree.ElementTree as ET, plistlib, shutil, urllib.parse
+import json, os, pathlib, re, sys, xml.etree.ElementTree as ET, plistlib, shutil, urllib.parse
 target=pathlib.Path(sys.argv[1])
-store=sys.argv[3] in ('store','store-test')
+preview=sys.argv[3]=='preview'
+store=sys.argv[3] in ('store','store-test','preview')
 store_test=sys.argv[3]=='store-test'
 manifest=target/'android/app/src/main/AndroidManifest.xml'
 ns='http://schemas.android.com/apk/res/android'
@@ -118,6 +119,26 @@ if store:
 (target/'lib/build_profile.dart').write_text(
     f'bool get storeBuild => {str(store).lower()};\n'
     f'bool get storeTestBuild => {str(store_test).lower()};\n')
+
+if preview:
+    # Debug certificates can differ between CI runners. A unique ID lets the
+    # preview install beside any previous build without modifying its storage.
+    run_id=os.environ.get('PREVIEW_INSTALL_ID','')
+    if not re.fullmatch(r'[0-9]{1,20}_[0-9]{1,4}',run_id):
+        raise ValueError('PREVIEW_INSTALL_ID must be <run ID>_<attempt>')
+    app.set(f'{{{ns}}}label','Membership Hub 預覽')
+    widget.set(f'{{{ns}}}label','Membership Hub 預覽')
+    name_attr=f'{{{ns}}}name'
+    for component in app:
+        name=component.get(name_attr,'')
+        if component.tag in ('activity','receiver') and name.startswith('.'):
+            component.set(name_attr,'com.hey966.membership_hub'+name)
+    gradle=target/'android/app/build.gradle.kts'
+    source=gradle.read_text()
+    marker='applicationId = "com.hey966.membership_hub"'
+    if source.count(marker)!=1:
+        raise ValueError('Unexpected Android application ID template')
+    gradle.write_text(source.replace(marker, f'applicationId = "com.hey966.membership_hub.preview.r{run_id}"'))
 
 tree.write(manifest,encoding='utf-8',xml_declaration=True)
 info=target/'ios/Runner/Info.plist'

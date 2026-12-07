@@ -33,3 +33,10 @@
 - Android CI 檢查合併後 manifest。正式商店候選 APK 不含廣泛套件查詢、外部 APK 安裝、無障礙、圖片媒體總覽權限或測試內購權限。圖片由使用者以文件選擇器挑選。
 - 從 App 開啟商店公開政策及支援頁時，使用 `PRIVACY_POLICY_URL` 和 `SUPPORT_URL` 兩項編譯設定。未配置時不呈現空連結。正式送件前仍需確認營運者資訊、可公開存取的政策與支援網頁，並在兩個商店後台填寫資料申報。維護者需核對目錄供應、問題回報與 SDK 的資料實務，保持申報與實際行為一致。
 - [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) 與 [Google Play User Data](https://support.google.com/googleplay/android-developer/answer/10144311)。
+
+## Android 更新與測試版
+
+- GitHub 正式版使用 `com.hey966.membership_hub`。CI 檢查固定簽署憑證、套件 ID 與建置號。預覽版每次 Actions 執行使用獨立 ID 與儲存空間。
+- 若要讓 Google Play 覆蓋更新現有 GitHub 正式版，首次設定 Play App Signing 時須確認使用相同的 App 簽署金鑰，並以較高建置號驗證更新。上傳金鑰與 App 簽署金鑰是不同用途。
+- iOS 送出第一個 App Store Connect 建置前確認 Bundle ID。日後以同一商店記錄更新，並以實機驗證資料保留。
+- [Android 更新條件](https://developer.android.com/google/play/app-updates) 與 [Apple Bundle ID](https://developer.apple.com/documentation/xcode/changing-the-bundle-identifier)。

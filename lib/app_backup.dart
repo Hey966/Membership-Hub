@@ -15,6 +15,12 @@ import 'wallet_data.dart';
 const appBackupMaxBytes = 4 * 1024 * 1024;
 const appBackupJournal = 'app_backup_restore_journal_v1';
 const _backupTag = 'membership-hub-app-v1';
+typedef AppBackupSummary = ({
+  int cards,
+  int customEntries,
+  int favorites,
+  int reminders,
+});
 const _preferences = <String, Object>{
   'custom': '[]',
   'favorites': <String>[],
@@ -74,6 +80,13 @@ class AppBackup {
   const AppBackup(this.preferences,this.cards);
   final Map<String,Object> preferences;
   final List<WalletCard> cards;
+
+  AppBackupSummary get summary => (
+    cards: cards.length,
+    customEntries: Merchant.decode(preferences['custom'] as String).length,
+    favorites: (preferences['favorites'] as List<String>).length,
+    reminders: decodeReminders(preferences[remindersKey] as String).length,
+  );
 
   factory AppBackup.snapshot(SharedPreferences prefs,List<WalletCard> cards) {
     return AppBackup(validateBackupPreferences({

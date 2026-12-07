@@ -12,9 +12,15 @@ Flutter / Dart，共用 Android、iOS 程式碼。第一版為 MVP。
 ## 編譯
 GitHub Actions > Build mobile > Run workflow（或推送後自動執行）。
 tools/prepare.sh 以 Flutter SDK 建立平台專案，再覆蓋本儲存庫的程式及 Android bridge。
-Android 產出 debug APK（可側載，後續更新可能需要相同簽署金鑰）；iOS 產出無簽署 .app ZIP，不能直接安裝。iOS 免費簽署仍待解決。
+Android 正式版以固定金鑰簽署。Actions 的 `Membership-Hub-Android-Preview-Standalone` 是使用獨立套件名稱的測試版，可與正式版並存。iOS 產出無簽署 .app ZIP，正式安裝仍需簽署。
 本地有 Flutter SDK 時：bash tools/prepare.sh /tmp/membership_hub；cd /tmp/membership_hub；flutter analyze；flutter test；flutter build apk --debug。
 商家資料來源記錄於 JSON。商家 App 主頁與 LINE 官方帳號不保證直達會員條碼。
+
+## v1.9.0 開發進度
+
+- 完整還原會先顯示四項資料數量。確認後才寫入本機。
+- 預覽版使用自己的資料空間。可在支援完整加密備份的版本匯出，再從預覽版的錢包選擇「還原完整備份」。
+- 開發進度及後續工作見 [v1.9.0 交接檔](docs/v1.9.0-handoff.md)。
 
 ## 版本
 0.1.0：基礎功能；仍需 CI 及實機驗證。
