@@ -22,7 +22,7 @@ cp "$ROOT/platform/ios/HubSmart.swift" "$TARGET/ios/Runner/AppDelegate.swift"
 mkdir -p "$TARGET/android/app/src/main/res/xml"
 cp "$ROOT/platform/android/ocard_navigation.xml" "$TARGET/android/app/src/main/res/xml/ocard_navigation.xml"
 python3 - "$TARGET" "$ROOT/assets/merchants.json" "$PROFILE" <<'PY'
-import json, pathlib, sys, xml.etree.ElementTree as ET, plistlib
+import json, os, pathlib, sys, xml.etree.ElementTree as ET, plistlib, shutil, urllib.parse
 target=pathlib.Path(sys.argv[1])
 store=sys.argv[3]=='store'
 manifest=target/'android/app/src/main/AndroidManifest.xml'
@@ -88,6 +88,27 @@ if store:
     assert 'OcardNavigationService' not in source
     assert 'installUpdate' not in source and 'requestInstallPermission' not in source
     activity.write_text(source)
+    repo=pathlib.Path(sys.argv[2]).resolve().parent.parent
+    shutil.copy(repo/'platform/android/StorePro.kt',kotlin/'StorePro.kt')
+    hook='// Store profile registers its read-only billing channel here.'
+    assert source.count(hook)==1
+    activity.write_text(source.replace(hook,'StorePro.register(this,flutterEngine.dartExecutor.binaryMessenger)'))
+    gradle=target/'android/app/build.gradle.kts'
+    with gradle.open('a') as f:
+        f.write('\ndependencies { implementation("com.android.billingclient:billing:8.2.1") }\n')
+    endpoint=os.environ.get('PLAY_SANDBOX_VERIFIER','')
+    if endpoint:
+        u=urllib.parse.urlsplit(endpoint)
+        if u.scheme!='https' or not u.hostname or u.username or u.password or u.port or u.query or u.fragment or u.path!='/api/verify-pro':
+            raise ValueError('Invalid sandbox verifier HTTPS endpoint')
+    resources=ET.Element('resources')
+    ET.SubElement(resources,'string',{'name':'pro_test_verifier','translatable':'false'}).text=endpoint
+    ET.ElementTree(resources).write(values/'pro_test_verifier.xml',encoding='utf-8')
+    delegate=target/'ios/Runner/AppDelegate.swift'
+    swift=delegate.read_text()
+    hook='        smartChannel = channel'
+    assert swift.count(hook)==1
+    delegate.write_text(swift.replace(hook,hook+'\n        Self.registerProStore(registrar.messenger())')+'\n'+(repo/'platform/ios/StorePro.swift').read_text())
     (kotlin/'OcardNavigationService.kt').unlink()
     (xml/'ocard_navigation.xml').unlink()
     (xml/'update_paths.xml').unlink()

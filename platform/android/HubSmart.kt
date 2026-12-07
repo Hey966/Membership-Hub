@@ -30,10 +30,20 @@ object HubSmart {
     fun setLanguage(c: Context, en: Boolean): Boolean {
         if(!preferences(c).edit().putBoolean("english",en).commit()) return false
         channel(c)
+        refreshWidgets(c)
+        return true
+    }
+    fun widgetShortcut(c: Context) = preferences(c).getString("widgetShortcut","reminders") ?: "reminders"
+    fun setWidgetShortcut(c: Context, route: String?): Boolean {
+        if(route !in setOf("reminders","favorites","usage")) return false
+        if(!preferences(c).edit().putString("widgetShortcut",route).commit()) return false
+        refreshWidgets(c)
+        return true
+    }
+    private fun refreshWidgets(c: Context) {
         val manager=AppWidgetManager.getInstance(c)
         val ids=manager.getAppWidgetIds(android.content.ComponentName(c,HubWidget::class.java))
         HubWidget().onUpdate(c,manager,ids)
-        return true
     }
 
     private fun channel(c: Context) {
@@ -120,9 +130,16 @@ class HubWidget: AppWidgetProvider() {
         for(id in ids) {
             val view=RemoteViews(context.packageName,R.layout.hub_widget)
             view.setTextViewText(R.id.hub_widget_wallet,if(HubSmart.english(context)) "Wallet" else "會員錢包")
-            view.setTextViewText(R.id.hub_widget_reminders,if(HubSmart.english(context)) "Reminders" else "到期提醒")
+            val route=HubSmart.widgetShortcut(context)
+            val en=HubSmart.english(context)
+            val label=when(route) {
+                "favorites" -> if(en) "Favorites" else "我的收藏"
+                "usage" -> if(en) "Statistics" else "使用統計"
+                else -> if(en) "Reminders" else "到期提醒"
+            }
+            view.setTextViewText(R.id.hub_widget_reminders,label)
             view.setOnClickPendingIntent(R.id.hub_widget_wallet,HubSmart.launch(context,"wallet",9501))
-            view.setOnClickPendingIntent(R.id.hub_widget_reminders,HubSmart.launch(context,"reminders",9502))
+            view.setOnClickPendingIntent(R.id.hub_widget_reminders,HubSmart.launch(context,route,9502))
             manager.updateAppWidget(id,view)
         }
     }

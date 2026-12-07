@@ -8,17 +8,23 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 const walletMaxCards=100;
 const walletMaxBytes=512*1024;
 const walletFormats=['Code128','Code39','EAN13','EAN8','QR Code'];
+const walletColors=['default','teal','blue','plum','amber'];
+const walletSymbols=['default','shop','cafe','star'];
 Barcode walletBarcode(String format)=>switch(format){
   'Code128'=>Barcode.code128(),'Code39'=>Barcode.code39(),
   'EAN13'=>Barcode.ean13(),'EAN8'=>Barcode.ean8(),'QR Code'=>Barcode.qrCode(),
   _=>throw const FormatException('format')
 };
 class WalletCard {
-  final String id,name,format,data;
-  const WalletCard({required this.id,required this.name,required this.format,required this.data});
-  Map<String,String> toJson()=>{'id':id,'name':name,'format':format,'data':data};
+  final String id,name,format,data,color,symbol;
+  const WalletCard({required this.id,required this.name,required this.format,required this.data,this.color='default',this.symbol='default'});
+  Map<String,String> toJson()=>{'id':id,'name':name,'format':format,'data':data,
+    if(color!='default')'color':color,if(symbol!='default')'symbol':symbol};
   factory WalletCard.fromJson(Object? value){
-    if(value is! Map||value.length!=4)throw const FormatException('card');
+    if(value is! Map||value.keys.any((key)=>!const {'id','name','format','data','color','symbol'}.contains(key)))throw const FormatException('card');
+    final color=value.containsKey('color')?value['color']:'default';
+    final symbol=value.containsKey('symbol')?value['symbol']:'default';
+    if(color is! String||!walletColors.contains(color)||symbol is! String||!walletSymbols.contains(symbol))throw const FormatException('style');
     final id=value['id'],name=value['name'],format=value['format'],data=value['data'];
     if(id is! String||!RegExp(r'^[a-f0-9]{32}$').hasMatch(id)||name is! String||name.trim().isEmpty||name.length>80||
        format is! String||!walletFormats.contains(format)||data is! String||data.isEmpty||data.length>(format=='QR Code'?256:48)||
@@ -31,7 +37,7 @@ class WalletCard {
       if((10-sum%10)%10!=int.parse(data[n-1]))throw const FormatException('EAN checksum');
     }
     if(!walletBarcode(format).isValid(data))throw const FormatException('barcode');
-    return WalletCard(id:id,name:name.trim(),format:format,data:data);
+    return WalletCard(id:id,name:name.trim(),format:format,data:data,color:color,symbol:symbol);
   }
   static String newId(){
     final r=Random.secure();

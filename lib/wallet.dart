@@ -10,6 +10,7 @@ import 'hub_language.dart';
 import 'help_center.dart';
 import 'wallet_data.dart';
 import 'wallet_lifecycle.dart';
+import 'pro_access.dart';
 
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
@@ -24,6 +25,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   Uint8List? _pendingBackup;
   final _name=TextEditingController(),_data=TextEditingController(),_pass=TextEditingController(),_confirm=TextEditingController();
   String _format='Code128',_mode='list',_error='';
+  String _color='default',_symbol='default';
   bool _busy=false,_authenticating=false,_accepted=false,_replace=false;
   int _session=0;
   bool get _foreground=>WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed;
@@ -81,6 +83,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
     setState((){
       _clearFields();_selected=card;_mode='edit';_error='';
       _name.text=card?.name??'';_data.text=card?.data??'';_format=card?.format??'Code128';_accepted=card!=null;
+      _color=card?.color??'default';_symbol=card?.symbol??'default';
     });
   }
   Future<void> _write(List<WalletCard> next) async {
@@ -96,7 +99,9 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   Future<void> _save() async {
     try{
       if(!_accepted)throw FormatException('consent');
-      final c=WalletCard.fromJson({'id':_selected?.id??WalletCard.newId(),'name':_name.text.trim(),'format':_format,'data':_data.text});
+      final pro=ProScope.of(context)?.enabled==true;
+      final c=WalletCard.fromJson({'id':_selected?.id??WalletCard.newId(),'name':_name.text.trim(),'format':_format,'data':_data.text,
+        'color':pro?_color:_selected?.color??'default','symbol':pro?_symbol:_selected?.symbol??'default'});
       final next=[..._cards!];
       final i=next.indexWhere((x)=>x.id==c.id);
       if(i<0){if(next.length>=walletMaxCards)throw FormatException('limit');next.add(c);}else{next[i]=c;}
@@ -170,15 +175,33 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
     ]),_errorText(),
     if(_cards!.isEmpty)HubPanel(child:Text(t('尚無會員卡。新增你合法持有且商家允許重複使用的靜態條碼。'))),
     for(final c in _cards!)Padding(padding:EdgeInsets.only(bottom:8),child:Card(clipBehavior:Clip.antiAlias,child:ListTile(
-      leading:Icon(c.format=='QR Code'?Icons.qr_code:Icons.credit_card),
+      leading:_cardIcon(c),
       title:Text(c.name),subtitle:Text(c.format+t(' · 點擊顯示')),
       trailing:Icon(Icons.chevron_right),onTap:_busy?null:(){setState((){_selected=c;_mode='show';_error='';});}
     )))
   ]);
+  IconData _cardSymbol(String symbol,String format)=>switch(symbol){
+    'shop'=>Icons.storefront,'cafe'=>Icons.local_cafe,'star'=>Icons.star,_=>format=='QR Code'?Icons.qr_code:Icons.credit_card,
+  };
+  Widget _cardIcon(WalletCard card){
+    final palette=Theme.of(context).brightness==Brightness.dark
+      ?const {'teal':Color(0xff85dbc5),'blue':Color(0xffadc6ff),'plum':Color(0xffe7b3eb),'amber':Color(0xffffcf82)}
+      :const {'teal':Color(0xff006b55),'blue':Color(0xff235a9c),'plum':Color(0xff813c81),'amber':Color(0xff795000)};
+    final color=palette[card.color]??Theme.of(context).colorScheme.primary;
+    return CircleAvatar(backgroundColor:color.withValues(alpha:.14),child:Icon(_cardSymbol(card.symbol,card.format),color:color));
+  }
   Widget _editor()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     HubHero(title:_selected==null?t('新增會員卡'):t('編輯會員卡'),subtitle:t('僅限合法持有的靜態會員條碼。'),icon:Icons.add_card),
     SizedBox(height:16),
     TextField(controller:_name,enabled:!_busy,maxLength:80,decoration:InputDecoration(labelText:t('商家／會員卡名稱'))),
+    if(ProScope.of(context)?.enabled==true)...[
+      DropdownButtonFormField<String>(initialValue:_color,decoration:InputDecoration(labelText:bi('卡片顏色','Card color')),
+        items:{'default':bi('預設','Default'),'teal':bi('青綠','Teal'),'blue':bi('藍色','Blue'),'plum':bi('梅紫','Plum'),'amber':bi('琥珀','Amber')}.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
+        onChanged:_busy?null:(v)=>setState(()=>_color=v!)),
+      DropdownButtonFormField<String>(initialValue:_symbol,decoration:InputDecoration(labelText:bi('卡片圖示','Card icon')),
+        items:{'default':bi('預設','Default'),'shop':bi('商店','Shop'),'cafe':bi('咖啡','Coffee'),'star':bi('星星','Star')}.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
+        onChanged:_busy?null:(v)=>setState(()=>_symbol=v!)),
+    ],
     DropdownButtonFormField<String>(initialValue:_format,items:walletFormats.map((f)=>DropdownMenuItem(value:f,child:Text(f))).toList(),onChanged:_busy?null:(f){setState(()=>_format=f!);},decoration:InputDecoration(labelText:t('條碼格式'))),
     SizedBox(height:12),
     TextField(controller:_data,enabled:!_busy,autocorrect:false,enableSuggestions:false,maxLength:_format=='QR Code'?256:48,decoration:InputDecoration(labelText:t('完整條碼內容（含前導零）'))),
@@ -189,7 +212,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
   Widget _preview(){
     final c=_selected!;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      HubHero(title:c.name,subtitle:c.format+t(' · 靜態會員條碼'),icon:Icons.qr_code),
+      ListTile(leading:_cardIcon(c),title:Text(c.name,style:Theme.of(context).textTheme.titleLarge),subtitle:Text(c.format+t(' · 靜態會員條碼'))),
       SizedBox(height:16),
       Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16)),padding:EdgeInsets.all(24),child:Center(child:BarcodeWidget(
         barcode:walletBarcode(c.format),data:c.data,color:Colors.black,backgroundColor:Colors.white,

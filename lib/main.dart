@@ -227,7 +227,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','1.6.0');
+      await p.setString('catalogBuild',installedVersion);
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='全部'&&!all.any((m)=>matchesGroup(m,category,groups)))category='全部';});
@@ -666,7 +666,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
             Icon(tab==2?Icons.star_border:Icons.search_off,size:40,color:Theme.of(context).colorScheme.primary),
             SizedBox(height:10),Text(tab==2?t('尚無符合的收藏'):t('找不到符合的商家'),style:Theme.of(context).textTheme.titleMedium),
             SizedBox(height:6),Text(t('試試其他關鍵字或清除篩選')),
-            TextButton(onPressed:(){search.clear();setState((){query='';category='全部';routeFilter='全部';});},child:Text(t('清除搜尋及篩選'))),
+            TextButton(onPressed:(){search.clear();setState((){query='';category='全部';routeFilter='全部';selectedTags.clear();});},child:Text(t('清除搜尋及篩選'))),
             if(query.trim().isNotEmpty&&tab!=2)OutlinedButton(onPressed:()=>searchOcard(query),child:Text(t('複製名稱並開啟 Ocard')))
           ])))),
           if(useGrid)SliverPadding(padding:EdgeInsets.fromLTRB(16,4,16,20),sliver:SliverGrid(
