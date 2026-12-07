@@ -1,0 +1,214 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:barcode_widget/barcode_widget.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
+import 'hub_ui.dart';
+import 'wallet_data.dart';
+
+class WalletPage extends StatefulWidget {
+  const WalletPage({super.key});
+  @override State<WalletPage> createState()=>_WalletPageState();
+}
+class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
+  final _store=WalletStore();
+  final _auth=LocalAuthentication();
+  static const _channel=MethodChannel('membership_hub/launcher');
+  List<WalletCard>? _cards;
+  WalletCard? _selected;
+  Uint8List? _pendingBackup;
+  final _name=TextEditingController(),_data=TextEditingController(),_pass=TextEditingController(),_confirm=TextEditingController();
+  String _format='Code128',_mode='list',_error='';
+  bool _busy=false,_authenticating=false,_accepted=false,_replace=false;
+  int _session=0;
+  bool get _foreground=>WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed;
+  @override void initState(){
+    super.initState();WidgetsBinding.instance.addObserver(this);
+    _secure(true);
+  }
+  Future<void> _secure(bool enabled) async {
+    if(Platform.isAndroid){try{await _channel.invokeMethod<bool>('walletSecureWindow',enabled);}catch(_){}}
+  }
+  void _clearFields(){_name.clear();_data.clear();_pass.clear();_confirm.clear();_accepted=false;_replace=false;}
+  void _lock(){
+    _session++;
+    _cards=null;_selected=null;_mode='list';_clearFields();
+    if(mounted)setState((){});
+  }
+  @override void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state!=AppLifecycleState.resumed&&!_authenticating){_lock();}
+  }
+  @override void dispose(){
+    WidgetsBinding.instance.removeObserver(this);
+    _session++;_cards=null;_selected=null;_pendingBackup=null;
+    _name.dispose();_data.dispose();_pass.dispose();_confirm.dispose();
+    _secure(false);super.dispose();
+  }
+  void _notice(String message){if(mounted)setState(()=>_error=message);}
+  Future<void> _unlock() async {
+    if(_busy)return;
+    final session=++_session;
+    setState((){_busy=true;_authenticating=true;_error='';});
+    try{
+      final ok=await _auth.authenticate(localizedReason:'解鎖你的本機會員錢包',biometricOnly:false,persistAcrossBackgrounding:false);
+      _authenticating=false;
+      if(!mounted||session!=_session||!_foreground)return;
+      if(!ok){_notice('尚未解鎖。請使用裝置指紋、臉部辨識或系統密碼。');return;}
+      final cards=await _store.read();
+      if(!mounted||session!=_session||!_foreground)return;
+      setState((){_cards=cards;_mode=_pendingBackup==null?'list':'restore';});
+    }catch(_){_notice('無法解鎖或讀取安全儲存。請確認手機已設定螢幕鎖；資料不會被自動清除。');}
+    finally{_authenticating=false;if(mounted)setState(()=>_busy=false);}
+  }
+  void _backToList(){setState((){_selected=null;_pendingBackup=null;_mode='list';_error='';_clearFields();});}
+  void _edit([WalletCard? card]){
+    setState((){
+      _clearFields();_selected=card;_mode='edit';_error='';
+      _name.text=card?.name??'';_data.text=card?.data??'';_format=card?.format??'Code128';_accepted=card!=null;
+    });
+  }
+  Future<void> _write(List<WalletCard> next) async {
+    if(_busy||_cards==null)return;
+    final session=_session;setState((){_busy=true;_error='';});
+    try{
+      await _store.write(next);
+      if(!mounted||session!=_session||!_foreground)return;
+      setState(()=>_cards=next);_backToList();
+    }catch(_){_notice('安全儲存失敗，請勿移除 APP，並重新確認資料。');}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Future<void> _save() async {
+    try{
+      if(!_accepted)throw const FormatException('consent');
+      final c=WalletCard.fromJson({'id':_selected?.id??WalletCard.newId(),'name':_name.text.trim(),'format':_format,'data':_data.text});
+      final next=[..._cards!];
+      final i=next.indexWhere((x)=>x.id==c.id);
+      if(i<0){if(next.length>=walletMaxCards)throw const FormatException('limit');next.add(c);}else{next[i]=c;}
+      await _write(next);
+    }catch(_){_notice('請檢查名稱、條碼格式、長度、檢查碼與使用確認。最多保存 100 張。');}
+  }
+  Future<void> _export() async {
+    if(_busy||_cards==null)return;
+    final password=_pass.text;
+    if(password.length<12||password.length>128||password!=_confirm.text){_notice('請輸入相同的備份密碼（12 至 128 字元）。');return;}
+    final session=_session;final cards=List<WalletCard>.of(_cards!);
+    setState(()=>_busy=true);
+    try{
+      final bytes=await WalletBackup.encrypt(cards,password);
+      if(!mounted||session!=_session||!_foreground)return;
+      _lock();
+      final result=await FilePicker.saveFile(fileName:'membership-wallet-'+DateTime.now().millisecondsSinceEpoch.toString()+'.json',bytes:bytes);
+      _notice(result==null?'已取消備份。':'加密備份已儲存。請另外保管備份密碼。');
+    }catch(_){_notice('備份失敗，請重新解鎖後再試。');}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Future<void> _pickBackup() async {
+    if(_busy||_cards==null)return;
+    setState(()=>_busy=true);_lock();_pendingBackup=null;
+    try{
+      final result=await FilePicker.pickFiles(type:FileType.custom,allowedExtensions:['json'],allowMultiple:false,withData:false);
+      if(result==null){_notice('已取消還原。');return;}
+      final file=result.files.single;
+      if(file.path==null||file.size<=0||file.size>walletMaxBytes)throw const FormatException('size');
+      final handle=await File(file.path!).open();
+      try{
+        final bytes=await handle.read(walletMaxBytes+1);
+        if(bytes.length>walletMaxBytes)throw const FormatException('size');
+        if(mounted){_pendingBackup=bytes;_notice('已選擇加密備份。請先解鎖，再輸入備份密碼。');}
+      }finally{await handle.close();}
+    }catch(_){_pendingBackup=null;_notice('無法開啟備份，請選擇有效的 Membership Hub 加密 JSON。');}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Future<void> _restore() async {
+    if(_busy||_cards==null||_pendingBackup==null||!_replace)return;
+    final session=_session;final bytes=_pendingBackup!,password=_pass.text;
+    setState((){_busy=true;_error='';});
+    try{
+      final next=await WalletBackup.decrypt(bytes,password);
+      if(!mounted||session!=_session||!_foreground)return;
+      await _store.write(next);
+      if(!mounted||session!=_session||!_foreground)return;
+      setState(()=>_cards=next);_backToList();
+      _notice('錢包還原完成。');
+    }catch(_){_notice('還原失敗：密碼錯誤、檔案損壞或安全儲存不可用。');}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Widget _password(TextEditingController controller,String label)=>TextField(controller:controller,enabled:!_busy,obscureText:true,autocorrect:false,enableSuggestions:false,maxLength:128,decoration:InputDecoration(labelText:label));
+  Widget _errorText()=>_error.isEmpty?const SizedBox.shrink():Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(_error));
+  Widget _locked()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    const HubHero(title:'會員錢包已鎖定',subtitle:'資料保存在裝置上。使用系統驗證解鎖。',icon:Icons.lock_outline),
+    const SizedBox(height:16),_errorText(),
+    FilledButton.icon(onPressed:_busy?null:_unlock,icon:const Icon(Icons.fingerprint),label:Text(_busy?'處理中…':'解鎖會員錢包')),
+    if(_pendingBackup!=null)TextButton(onPressed:_busy?null:(){setState((){_pendingBackup=null;_error='';});},child:const Text('取消待還原備份')),
+    const SizedBox(height:12),const Text('需要先在手機設定螢幕鎖。未設定或驗證失敗時，不會開啟錢包。')
+  ]);
+  Widget _list()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    HubHero(title:'我的會員卡',subtitle:'已保存 '+_cards!.length.toString()+' / '+walletMaxCards.toString()+' 張 · 無須網路',icon:Icons.wallet),
+    const SizedBox(height:12),
+    FilledButton.icon(onPressed:_busy?null:()=>_edit(),icon:const Icon(Icons.add),label:const Text('新增會員卡')),
+    Wrap(spacing:8,runSpacing:8,children:[
+      OutlinedButton.icon(onPressed:_busy||_cards!.isEmpty?null:(){setState((){_mode='export';_error='';_clearFields();});},icon:const Icon(Icons.file_upload_outlined),label:const Text('加密備份')),
+      OutlinedButton.icon(onPressed:_busy?null:_pickBackup,icon:const Icon(Icons.file_download_outlined),label:const Text('還原備份'))
+    ]),_errorText(),
+    if(_cards!.isEmpty)const HubPanel(child:Text('尚無會員卡。新增你合法持有且商家允許重複使用的靜態條碼。')),
+    for(final c in _cards!)Padding(padding:const EdgeInsets.only(bottom:8),child:Card(clipBehavior:Clip.antiAlias,child:ListTile(
+      leading:Icon(c.format=='QR Code'?Icons.qr_code:Icons.credit_card),
+      title:Text(c.name),subtitle:Text(c.format+' · 點擊顯示'),
+      trailing:const Icon(Icons.chevron_right),onTap:_busy?null:(){setState((){_selected=c;_mode='show';_error='';});}
+    )))
+  ]);
+  Widget _editor()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    HubHero(title:_selected==null?'新增會員卡':'編輯會員卡',subtitle:'僅限合法持有的靜態會員條碼。',icon:Icons.add_card),
+    const SizedBox(height:16),
+    TextField(controller:_name,enabled:!_busy,maxLength:80,decoration:const InputDecoration(labelText:'商家／會員卡名稱')),
+    DropdownButtonFormField<String>(initialValue:_format,items:walletFormats.map((f)=>DropdownMenuItem(value:f,child:Text(f))).toList(),onChanged:_busy?null:(f){setState(()=>_format=f!);},decoration:const InputDecoration(labelText:'條碼格式')),
+    const SizedBox(height:12),
+    TextField(controller:_data,enabled:!_busy,autocorrect:false,enableSuggestions:false,maxLength:_format=='QR Code'?256:48,decoration:const InputDecoration(labelText:'完整條碼內容（含前導零）')),
+    CheckboxListTile(value:_accepted,onChanged:_busy?null:(v)=>setState(()=>_accepted=v??false),title:const Text('這是我合法持有且商家允許保存的靜態會員碼，不是付款碼、動態驗證碼或登入憑證。')),
+    _errorText(),FilledButton(onPressed:_busy||!_accepted?null:_save,child:const Text('儲存會員卡')),
+    TextButton(onPressed:_busy?null:_backToList,child:const Text('取消'))
+  ]);
+  Widget _preview(){
+    final c=_selected!;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      HubHero(title:c.name,subtitle:c.format+' · 靜態會員條碼',icon:Icons.qr_code),
+      const SizedBox(height:16),
+      Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16)),padding:const EdgeInsets.all(24),child:Center(child:BarcodeWidget(
+        barcode:walletBarcode(c.format),data:c.data,color:Colors.black,backgroundColor:Colors.white,
+        drawText:false,height:c.format=='QR Code'?220:100,width:c.format=='QR Code'?220:double.infinity,
+        errorBuilder:(context,error)=>const Text('無法顯示此條碼',style:TextStyle(color:Colors.black))))),
+      const SizedBox(height:10),Text(c.data,textAlign:TextAlign.center),
+      const SizedBox(height:12),const Text('能否使用仍由商家規則與掃描設備決定。'),
+      OutlinedButton(onPressed:_busy?null:()=>_edit(c),child:const Text('編輯')),
+      TextButton(onPressed:_busy?null:(){setState(()=>_mode='delete');},child:const Text('刪除')),
+      TextButton(onPressed:_busy?null:_backToList,child:const Text('返回會員卡'))
+    ]);
+  }
+  Widget _backupForm(bool restoring)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    HubHero(title:restoring?'還原加密備份':'建立加密備份',subtitle:restoring?'還原將取代本機錢包。':'備份只包含會員錢包，不含收藏或其他設定。',icon:Icons.enhanced_encryption),
+    const SizedBox(height:16),
+    const Text('請使用至少 12 字元的強密碼。密碼不會儲存，遺失無法找回。'),
+    const SizedBox(height:12),_password(_pass,'備份密碼'),
+    if(!restoring)_password(_confirm,'再次輸入密碼'),
+    if(restoring)CheckboxListTile(value:_replace,onChanged:_busy?null:(v)=>setState(()=>_replace=v??false),title:const Text('確認以備份完整取代目前會員錢包。')),
+    _errorText(),
+    FilledButton(onPressed:_busy||(restoring&&!_replace)?null:(restoring?_restore:_export),child:Text(_busy?'處理中…':restoring?'確認還原':'加密並儲存檔案')),
+    TextButton(onPressed:_busy?null:_backToList,child:const Text('取消'))
+  ]);
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('會員錢包'),actions:[if(_cards!=null)IconButton(tooltip:'立即上鎖',onPressed:_lock,icon:const Icon(Icons.lock_outline))]),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
+      if(_busy)const LinearProgressIndicator(),
+      if(_cards==null)_locked() else switch(_mode){
+        'edit'=>_editor(),'show'=>_preview(),'export'=>_backupForm(false),'restore'=>_backupForm(true),
+        'delete'=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          const Text('確定刪除此會員卡？此操作無法復原。'),_errorText(),
+          FilledButton(onPressed:_busy?null:()=>_write(_cards!.where((c)=>c.id!=_selected!.id).toList()),child:const Text('確認刪除')),
+          TextButton(onPressed:_busy?null:(){setState(()=>_mode='show');},child:const Text('取消'))
+        ]),
+        _=>_list()
+      }
+    ])));
+}

@@ -10,6 +10,7 @@ import 'merchant.dart';
 import 'update_service.dart';
 import 'maintenance.dart';
 import 'hub_ui.dart';
+import 'wallet.dart';
 
 final hubThemeMode=ValueNotifier<ThemeMode>(ThemeMode.system);
 Future<void> main() async {
@@ -47,7 +48,7 @@ class _HubHomeState extends State<HubHome> {
   String query='',category='全部',status='載入中',routeFilter='全部',sortMode='常用';
   int tab=0;
   bool ready=false,busy=false,checkingUpdate=false,permissionSetupOpen=false,gridView=false;
-  String installedVersion='1.3.0';
+  String installedVersion='1.4.0';
   final search=TextEditingController();
   List<Merchant> get all=>[...catalog,...custom];
   @override void initState(){super.initState();load();}
@@ -57,7 +58,7 @@ class _HubHomeState extends State<HubHome> {
       final p=await SharedPreferences.getInstance();
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
-      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.3.0'){c=Merchant.decode(saved);}}catch(_){}
+      try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')=='1.4.0'){c=Merchant.decode(saved);}}catch(_){}
       List<Merchant> mine=[];
       try{mine=Merchant.decode(p.getString('custom')??'[]');}catch(_){}
       Map<String,int> usage={};
@@ -161,7 +162,7 @@ class _HubHomeState extends State<HubHome> {
       if(next.isEmpty||next.any((m)=>m.id.startsWith('local-')))throw const FormatException('catalog');
       final p=prefs!;
       await p.setString('catalog',raw);
-      await p.setString('catalogBuild','1.3.0');
+      await p.setString('catalogBuild','1.4.0');
       final date=DateTime.now().toLocal().toString().substring(0,16);
       await p.setString('updated',date);
       if(mounted)setState((){catalog=next;status=date;if(category!='Ocard'&&!all.any((m)=>m.category==category))category='全部';});
@@ -376,6 +377,7 @@ class _HubHomeState extends State<HubHome> {
   Widget settingsRow(IconData icon,String title,String subtitle,{VoidCallback? onTap})=>ListTile(
     leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w600)),
     subtitle:Text(subtitle),trailing:onTap==null?null:const Icon(Icons.chevron_right),onTap:onTap);
+  void showWallet()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const WalletPage()));
   void showFeedback()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FeedbackPage(version:installedVersion)));
   void showHistory()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>HistoryPage(version:installedVersion)));
   Widget settingsPage()=>ListView(padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
@@ -390,7 +392,8 @@ class _HubHomeState extends State<HubHome> {
     ])),
     const HubSection('會員管理'),
     HubPanel(padding:EdgeInsets.zero,child:Column(children:[
-      settingsRow(Icons.sync,'更新商家資料',status,onTap:busy?null:()=>refresh()),
+      settingsRow(Icons.wallet,'會員錢包','離線條碼、裝置解鎖及加密備份',onTap:showWallet),
+      const Divider(),settingsRow(Icons.sync,'更新商家資料',status,onTap:busy?null:()=>refresh()),
       const Divider(),settingsRow(Icons.add_card,'新增自訂會員','建立自己的會員入口',onTap:()=>edit()),
       const Divider(),settingsRow(Icons.playlist_add,'批次加入我的 Ocard 會員','依品牌名稱加入本機清單',onTap:importOcard)
     ])),
@@ -432,7 +435,8 @@ class _HubHomeState extends State<HubHome> {
     return Scaffold(appBar:AppBar(title:Text(tab==1?'會員分類':tab==2?'我的收藏':tab==3?'設定':'Membership Hub',maxLines:1,overflow:TextOverflow.ellipsis),actions:[
       IconButton(tooltip:'問題回報',onPressed:showFeedback,icon:const Icon(Icons.feedback_outlined)),
       IconButton(tooltip:'版本更新紀錄',onPressed:showHistory,icon:const Icon(Icons.history)),
-      PopupMenuButton<String>(tooltip:'更多操作',onSelected:(v){if(v=='refresh')refresh();if(v=='add')edit();if(v=='import')importOcard();},itemBuilder:(_)=>[
+      PopupMenuButton<String>(tooltip:'更多操作',onSelected:(v){if(v=='refresh')refresh();if(v=='add')edit();if(v=='import')importOcard();if(v=='wallet')showWallet();},itemBuilder:(_)=>[
+        const PopupMenuItem(value:'wallet',child:Text('會員錢包')),
         PopupMenuItem(value:'refresh',enabled:ready&&!busy,child:const Text('更新商家資料')),
         PopupMenuItem(value:'add',enabled:ready,child:const Text('新增自訂商家')),
         PopupMenuItem(value:'import',enabled:ready,child:const Text('批次加入 Ocard 會員'))
@@ -458,6 +462,7 @@ class _HubHomeState extends State<HubHome> {
               Expanded(child:HubStat(value:favorites.length.toString(),label:'已收藏')),const SizedBox(width:8),
               Expanded(child:HubStat(value:all.where((m)=>m.provider=='Ocard').length.toString(),label:'Ocard'))
             ])))),
+          if(tab==0&&overview)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,4,16,4),child:Card(clipBehavior:Clip.antiAlias,child:ListTile(leading:Icon(Icons.wallet,color:Theme.of(context).colorScheme.primary),title:const Text('會員錢包',style:TextStyle(fontWeight:FontWeight.w700)),subtitle:const Text('離線條碼 · 加密保存'),trailing:const Icon(Icons.chevron_right),onTap:showWallet)))),
           if(tab==0&&overview&&frequent.isNotEmpty)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             const HubSection('常用會員',subtitle:'最近常用及已收藏的入口'),
             SizedBox(height:120*textScale.clamp(1.0,1.5).toDouble(),child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:frequent.take(8).length,

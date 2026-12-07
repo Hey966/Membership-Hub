@@ -24,6 +24,15 @@ permission=ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.INT
 root.insert(0,permission)
 root.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.REQUEST_INSTALL_PACKAGES'}))
 app=root.find('application')
+app.set(f'{{{ns}}}allowBackup','false')
+root.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.USE_BIOMETRIC'}))
+# AppCompat theme is required by AndroidX BiometricPrompt on older Android releases.
+for stylefile in (target/'android/app/src/main/res').glob('values*/styles.xml'):
+    styles=ET.parse(stylefile)
+    for style in styles.getroot().findall('style'):
+        if style.get('name') in ('LaunchTheme','NormalTheme'):
+            style.set('parent','Theme.AppCompat.DayNight.NoActionBar')
+    styles.write(stylefile,encoding='utf-8',xml_declaration=True)
 service=ET.SubElement(app,'service',{f'{{{ns}}}name':'.OcardNavigationService',f'{{{ns}}}label':'Membership Hub — Ocard',f'{{{ns}}}exported':'true',f'{{{ns}}}permission':'android.permission.BIND_ACCESSIBILITY_SERVICE'})
 intent_filter=ET.SubElement(service,'intent-filter')
 ET.SubElement(intent_filter,'action',{f'{{{ns}}}name':'android.accessibilityservice.AccessibilityService'})
@@ -46,7 +55,15 @@ tree.write(manifest,encoding='utf-8',xml_declaration=True)
 info=target/'ios/Runner/Info.plist'
 with info.open('rb') as f: plist=plistlib.load(f)
 plist['CFBundleDisplayName']='Membership Hub'
+plist['NSFaceIDUsageDescription']='使用 Face ID 或裝置密碼解鎖本機會員錢包。'
 with info.open('wb') as f: plistlib.dump(plist,f)
+# Keychain sharing entitlement for signed iOS builds; unsigned CI remains unchanged.
+entitlements=target/'ios/Runner/Wallet.entitlements'
+with entitlements.open('wb') as f: plistlib.dump({'keychain-access-groups':['$(AppIdentifierPrefix)$(CFBundleIdentifier)']},f)
+pbx=target/'ios/Runner.xcodeproj/project.pbxproj'
+project=pbx.read_text()
+project=project.replace('PRODUCT_BUNDLE_IDENTIFIER = com.hey966.membershipHub;', 'CODE_SIGN_ENTITLEMENTS = Runner/Wallet.entitlements;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.hey966.membershipHub;')
+pbx.write_text(project)
 PY
 cd "$TARGET"
 flutter pub get
