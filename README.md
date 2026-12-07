@@ -1,4 +1,7 @@
 # Membership-Hub
+
+> **AI 接手：** 先讀 [AGENTS.md](AGENTS.md)，再依 [v2.0.0 交接](docs/v2.0.0-handoff.md) 最上方的「目前狀態與下一步」接續。
+
 跨平台會員快速搜尋與跳轉系統。v2.0.0 採 Google Play 與 App Store 發行流程。
 
 Flutter / Dart，共用 Android、iOS 程式碼。第一版為 MVP。
