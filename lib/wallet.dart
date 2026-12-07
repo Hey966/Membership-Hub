@@ -99,7 +99,7 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
       final bytes=await WalletBackup.encrypt(cards,password);
       if(!mounted||session!=_session||!_foreground)return;
       _lock();
-      final result=await FilePicker.saveFile(fileName:'membership-wallet-'+DateTime.now().millisecondsSinceEpoch.toString()+'.json',bytes:bytes);
+      final result=await FilePicker.saveFile(fileName:'membership-wallet-'+DateTime.now().millisecondsSinceEpoch.toString()+'.json',bytes:bytes,mimeType:'application/json');
       _notice(result==null?'已取消備份。':'加密備份已儲存。請另外保管備份密碼。');
     }catch(_){_notice('備份失敗，請重新解鎖後再試。');}
     finally{if(mounted)setState(()=>_busy=false);}
@@ -108,16 +108,18 @@ class _WalletPageState extends State<WalletPage> with WidgetsBindingObserver {
     if(_busy||_cards==null)return;
     setState(()=>_busy=true);_lock();_pendingBackup=null;
     try{
-      final result=await FilePicker.pickFiles(type:FileType.custom,allowedExtensions:['json'],allowMultiple:false,withData:false);
-      if(result==null){_notice('已取消還原。');return;}
-      final file=result.files.single;
-      if(file.path==null||file.size<=0||file.size>walletMaxBytes)throw const FormatException('size');
-      final handle=await File(file.path!).open();
-      try{
-        final bytes=await handle.read(walletMaxBytes+1);
-        if(bytes.length>walletMaxBytes)throw const FormatException('size');
-        if(mounted){_pendingBackup=bytes;_notice('已選擇加密備份。請先解鎖，再輸入備份密碼。');}
-      }finally{await handle.close();}
+      final file=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['json']);
+      if(file==null){_notice('已取消還原。');return;}
+      final size=file.lengthSync()??await file.length();
+      if(size!=null&&(size<=0||size>walletMaxBytes))throw const FormatException('size');
+      final buffer=BytesBuilder(copy:false);
+      await for(final chunk in file.readAsByteStream()){
+        if(buffer.length+chunk.length>walletMaxBytes)throw const FormatException('size');
+        buffer.add(chunk);
+      }
+      final bytes=buffer.takeBytes();
+      if(bytes.isEmpty)throw const FormatException('size');
+      if(mounted){_pendingBackup=bytes;_notice('已選擇加密備份。請先解鎖，再輸入備份密碼。');}
     }catch(_){_pendingBackup=null;_notice('無法開啟備份，請選擇有效的 Membership Hub 加密 JSON。');}
     finally{if(mounted)setState(()=>_busy=false);}
   }
