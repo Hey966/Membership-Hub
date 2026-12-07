@@ -140,7 +140,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
         final routed=await _consumeShortcut();
         if(mounted&&!routed&&!storeBuild)checkUpdate(silent:true);
       }
-    }catch(e){if(mounted)setState((){status='載入失敗，請重試';ready=true;});}
+    }catch(e){if(mounted)setState((){prefs=null;status='載入失敗，請重試';ready=true;});}
   }
   Future<void> initialPermissionSetup() async {
     if(storeBuild||!Platform.isAndroid||prefs==null)return;
@@ -525,15 +525,17 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
       final restored=await Navigator.of(context).push<bool>(MaterialPageRoute(
         settings:const RouteSettings(name:'/hub-wallet'),builder:(_)=>const WalletPage(),
       ));
-      if(restored==true&&mounted&&prefs!=null){
+      if(mounted&&prefs!=null&&(restored==true||prefs!.containsKey(appBackupJournal))){
         final p=prefs!;
+        setState((){selectedTags.clear();category='全部';ready=false;});
+        await load();
+        if(!mounted||prefs==null)return;
         hubLanguage.value=validLanguage(p.getString('hub_language'));
         hubThemeMode.value=ThemeMode.values.firstWhere((v)=>v.name==p.getString('themeMode'),orElse:()=>ThemeMode.system);
         await ProScope.of(context)?.reloadPreferences();
         if(!mounted)return;
-        setState((){selectedTags.clear();category='全部';ready=false;});
-        await load();
-        if(mounted)msg(bi('完整備份已還原。','Full backup restored.'));
+        await syncNativeLanguage(resync:true);
+        if(mounted&&restored==true)msg(bi('完整備份已還原。','Full backup restored.'));
       }
     }finally{_walletOpen=false;if(mounted)_consumeShortcut();}
   }

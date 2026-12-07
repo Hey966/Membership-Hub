@@ -123,7 +123,10 @@ Future<String?> recoverAppRestore(SharedPreferences prefs,WalletStore wallet) as
   // new preferences. The journal contains no card data.
   final committed = await wallet.restoreId() == id;
   await _writePreferences(prefs,validateBackupPreferences(journal[committed?'after':'before']));
-  if (!await prefs.remove(appBackupJournal)) throw StateError('restore journal');
+  if (!await prefs.remove(appBackupJournal)) {
+    await prefs.reload();
+    throw StateError('restore journal');
+  }
   return committed ? id : null;
 }
 
@@ -133,7 +136,10 @@ Future<void> restoreAppBackup(SharedPreferences prefs,WalletStore wallet,AppBack
   final after = validateBackupPreferences(backup.preferences);
   final id = WalletCard.newId();
   final journal = jsonEncode({'id':id,'before':before,'after':after});
-  if (!await prefs.setString(appBackupJournal,journal)) throw StateError('restore journal');
+  if (!await prefs.setString(appBackupJournal,journal)) {
+    await prefs.reload();
+    throw StateError('restore journal');
+  }
   try {
     await _writePreferences(prefs,after);
     await wallet.write(backup.cards,restoreId:id);
