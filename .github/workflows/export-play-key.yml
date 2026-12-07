@@ -1,0 +1,43 @@
+name: Export Play app signing key
+on:
+  workflow_dispatch:
+    inputs:
+      play_encryption_key:
+        description: Google Play encryption public key (open the downloaded .pem and paste its contents)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: export-play-key
+  cancel-in-progress: false
+
+jobs:
+  export:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download PEPK
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/pepk.jar" \
+            https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar
+          sha256sum "$RUNNER_TEMP/pepk.jar"
+      - name: Encrypt the v1.9.0 app signing key for Google Play
+        env:
+          ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+          PLAY_ENCRYPTION_KEY: ${{ inputs.play_encryption_key }}
+          PEPK_JAR: ${{ runner.temp }}/pepk.jar
+        run: bash tools/export_play_signing_key.sh "$RUNNER_TEMP/Membership-Hub-Play-signing-key.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Membership-Hub-Play-signing-key
+          path: ${{ runner.temp }}/Membership-Hub-Play-signing-key.zip
+          if-no-files-found: error
+          retention-days: 1

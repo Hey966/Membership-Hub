@@ -9,6 +9,9 @@
 ## Google Play 送審
 
 1. 在 Play Console 建立 `com.hey966.membership_hub`，註冊 Play App Signing 時沿用 v1.9.0 的 App 簽署金鑰。從 Play Console 核對 App 簽署憑證與上傳憑證。以 Play 安裝的 APK 使用前者。
+   - 選「從 Java KeyStore 匯出並上傳金鑰」，下載 Google 的加密公開金鑰（`.pem`）。
+   - 在 main 手動執行 **Export Play app signing key**，把 `.pem` 的內容貼進輸入欄（換行可省略）。流程用 `ANDROID_SIGNING_BUNDLE` 執行 PEPK，先核對憑證為 `45f668aa…f0f6bf`，產出只有 Google 能解密的 ZIP，保留 1 天。
+   - 下載 `Membership-Hub-Play-signing-key` 成品並解壓，把裡面的 ZIP 上傳到 Play Console，再刪除手機上的檔案。
 2. 在 GitHub 設定 `PLAY_APP_SIGNING_SHA256` 及 `PLAY_UPLOAD_CERT_SHA256` 兩個 variables。將上傳金鑰 PKCS#12 設為 `PLAY_UPLOAD_SIGNING_BUNDLE` secret。使用原有簽署設定的 JSON 結構 `keystore`（Base64）、`password` 和 `alias`。
 3. 設定公開的 `PRIVACY_POLICY_URL`、`TERMS_OF_SERVICE_URL` 和 `SUPPORT_URL`。核對文件上的營運者資訊及資料使用情形。
 4. 在 main 手動執行 Build store releases，勾選 Play 簽署。成功後取得 `Membership-Hub-Play.aab`。先用 Play 測試軌驗證從 v1.9.0 覆蓋安裝與資料保留，再提交正式審核。
