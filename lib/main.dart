@@ -119,6 +119,9 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
     try {
       final p=await SharedPreferences.getInstance();
       await recoverAppRestore(p,WalletStore());
+      // Store builds never run the self-hosted update check, so read the
+      // installed version here for Settings, Version history and the catalog cache.
+      try{installedVersion=(await UpdateService.installed()).version;}catch(_){}
       final bundled=Merchant.decode(await rootBundle.loadString('assets/merchants.json'));
       var c=bundled;
       try{final saved=p.getString('catalog');if(saved!=null&&p.getString('catalogBuild')==installedVersion){c=Merchant.decode(saved);}}catch(_){}
