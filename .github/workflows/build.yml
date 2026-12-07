@@ -31,6 +31,7 @@ jobs:
           SUPPORT_URL: ${{ vars.SUPPORT_URL }}
         run: dart tools/check_store_documents.dart
   android:
+    if: ${{ !inputs.check_store_documents }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     outputs:
@@ -118,6 +119,7 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
   ios:
+    if: ${{ !inputs.check_store_documents }}
     runs-on: macos-latest
     timeout-minutes: 35
     steps:
@@ -141,6 +143,7 @@ jobs:
           path: dist/Membership-Hub-iOS-unsigned.zip
           if-no-files-found: error
   store_android:
+    if: ${{ !inputs.check_store_documents }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -184,6 +187,7 @@ jobs:
             ${{ runner.temp }}/membership_store/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
   preview_android:
+    if: ${{ !inputs.check_store_documents }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -220,6 +224,7 @@ jobs:
           path: ${{ runner.temp }}/Membership-Hub-Preview.apk
           if-no-files-found: error
   store_ios:
+    if: ${{ !inputs.check_store_documents }}
     runs-on: macos-latest
     timeout-minutes: 35
     steps:

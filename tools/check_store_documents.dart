@@ -18,14 +18,21 @@ Future<void> main() async {
     final response = await Process.run('curl', [
       '--disable',
       '--silent',
+      '--globoff',
       '--fail',
       '--location',
-      '--max-redirs', '4',
-      '--max-time', '20',
-      '--proto', '=https',
-      '--proto-redir', '=https',
-      '--output', '/dev/null',
-      '--write-out', '%{http_code}\n%{content_type}\n%{url_effective}',
+      '--max-redirs',
+      '4',
+      '--max-time',
+      '20',
+      '--proto',
+      '=https',
+      '--proto-redir',
+      '=https',
+      '--output',
+      '/dev/null',
+      '--write-out',
+      '%{http_code}\n%{content_type}\n%{url_effective}',
       '--',
       url,
     ]);
@@ -33,8 +40,10 @@ Future<void> main() async {
     if (response.exitCode != 0 ||
         result.length != 3 ||
         result[0] != '200' ||
-        !{'text/html', 'application/xhtml+xml'}
-            .contains(result[1].split(';').first.trim().toLowerCase()) ||
+        !{
+          'text/html',
+          'application/xhtml+xml',
+        }.contains(result[1].split(';').first.trim().toLowerCase()) ||
         publicSupportLink(result[2]) == null) {
       stderr.writeln('$variable must return a public HTTPS web page.');
       exitCode = 1;
