@@ -24,6 +24,12 @@ cp "$ROOT/platform/android/hub_widget.xml" "$TARGET/android/app/src/main/res/lay
 cp "$ROOT/platform/android/hub_widget_info.xml" "$TARGET/android/app/src/main/res/xml/"
 cp "$ROOT/platform/android/hub_widget_background.xml" "$ROOT/platform/android/hub_widget_button.xml" "$TARGET/android/app/src/main/res/drawable/"
 cp "$ROOT/platform/ios/HubSmart.swift" "$TARGET/ios/Runner/AppDelegate.swift"
+# App icon (rendered from platform/icon/*.svg by tools/render_icons.py).
+cp -R "$ROOT/platform/icon/android/." "$TARGET/android/app/src/main/res/"
+ICONSET="$TARGET/ios/Runner/Assets.xcassets/AppIcon.appiconset"
+for icon in "$ICONSET"/Icon-App-*.png; do
+    cp "$ROOT/platform/icon/ios/$(basename "$icon")" "$icon"
+done
 python3 - "$TARGET" "$ROOT/assets/merchants.json" <<'PY'
 import json, pathlib, sys, xml.etree.ElementTree as ET, plistlib
 target=pathlib.Path(sys.argv[1])
