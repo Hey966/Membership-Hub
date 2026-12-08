@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'hub_ui.dart';
 import 'hub_language.dart';
 import 'build_profile.dart';
+import 'cloud_page.dart' show cloudBackupVisible;
 import 'store_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -45,6 +46,19 @@ const helpTopics=<HelpTopic>[
   HelpTopic('wallet-scan','掃描及辨識會員條碼','Scan and import member barcodes',
     '解鎖會員錢包後選相機掃碼或辨識圖片。選用圖片時，返回後需要再次解鎖。請一次辨識一個靜態會員碼。核對條碼、填寫名稱並確認合法持有後才能儲存。如出現重複條碼提示，可取消或自行確認。圖檔與條碼在裝置上處理。',
     'Unlock the wallet, then choose Scan with camera or Scan image. Unlock again after selecting an image. Scan one static membership code at a time. Review the code, name the card, and confirm you may store it. You can cancel or continue after a duplicate warning. Images and codes are processed on the device.',Icons.qr_code_scanner),
+  HelpTopic('cloud-backup','雲端備份與換手機','Cloud backup and new phones',
+    '開啟：設定 → 雲端備份，用 Google 帳號登入，設定至少 12 字元的同步密碼並通過裝置驗證。開啟後會顯示一組 28 字元的復原碼，只顯示這一次，請抄下或存放在安全的地方。'
+    '\n\n備份：按「立即備份」上傳，內容與完整資料備份相同，在手機上用同步密碼加密後才上傳，我們無法讀取。每個帳號保存一份，新的備份會取代舊的。雲端只看得到版本、大小、裝置類型與更新時間。'
+    '\n\n換手機：在新手機登入同一個 Google 帳號，選「從雲端還原」，輸入同步密碼或復原碼，確認摘要後套用；新手機原有的資料會被取代。用復原碼還原後，建議設定新的同步密碼。'
+    '\n\n兩台手機：另一台上傳過較新的備份時，會詢問要先還原，或用這台的資料覆蓋雲端。'
+    '\n\n忘記同步密碼：改用復原碼還原。兩者都遺失時無法解開雲端備份，我們也無法重設；手機上的資料不受影響。變更同步密碼後，復原碼仍然有效。'
+    '\n\n關閉與刪除：「關閉這台裝置的雲端備份」或「登出」會保留雲端資料，之後可用密碼或復原碼重新開啟。「刪除雲端資料與帳號」會立即永久刪除雲端備份與登入帳號，手機上的資料保留。換登入其他 Google 帳號時，這台手機不會沿用前一個帳號的加密設定。',
+    'Turn on: Settings → Cloud backup, sign in with Google, set a sync password of at least 12 characters and authenticate on the device. A 28-character recovery code is shown once; write it down or keep it somewhere safe.'
+    '\n\nBack up: tap Back up now. It holds the same data as a full backup and is encrypted with the sync password on this phone before upload, so we cannot read it. Each account keeps one backup; a new one replaces the old. The cloud only sees the revision, size, device type and update time.'
+    '\n\nNew phone: sign in with the same Google account, choose Restore from the cloud, enter the sync password or recovery code, review the summary and apply it. Data already on the new phone is replaced. After restoring with the recovery code, set a new sync password.'
+    '\n\nTwo phones: if another phone uploaded a newer backup, you are asked to restore it first or replace it with this phone\u2019s data.'
+    '\n\nForgot the sync password: restore with the recovery code. If both are lost the cloud backup cannot be opened and we cannot reset it; data on the phone is not affected. Changing the sync password keeps the recovery code valid.'
+    '\n\nTurn off and delete: Turn off on this device or Sign out keeps the cloud data, and you can turn it back on with the password or recovery code. Delete cloud data and account permanently deletes the cloud backup and the sign-in account right away; data on the phone stays. Signing in with another Google account never reuses the previous account\u2019s encryption settings.',Icons.cloud_outlined),
   HelpTopic('backup','安全鎖、備份與還原','Security, backup and restore',
     '離開前景會重新上鎖。若指紋驗證後仍鎖定，返回錢包再試，確認已設定手機螢幕鎖。不要清除 APP 資料。加密備份需輸入至少 12 字元密碼，另存 JSON。還原會取代整個錢包，需原密碼及確認；不含收藏與其他設定。遺失密碼無法找回。',
     'Leaving the foreground locks the wallet. If it remains locked after authentication, return and try again; check the device screen lock. Do not clear app data. Encrypted backup requires a password of at least 12 characters and saves a JSON file. Restore replaces the entire wallet after password verification and confirmation; it excludes favorites and other settings. Lost passwords cannot be recovered.',Icons.enhanced_encryption),
@@ -73,7 +87,9 @@ const helpTopics=<HelpTopic>[
 
 class HelpCenter extends StatefulWidget {
   final String? initialTopic;
-  const HelpCenter({super.key,this.initialTopic});
+  /// Whether this build offers cloud backup; defaults to [cloudBackupVisible].
+  final bool? cloud;
+  const HelpCenter({super.key,this.initialTopic,this.cloud});
   @override State<HelpCenter> createState()=>_HelpCenterState();
 }
 class _HelpCenterState extends State<HelpCenter>{
@@ -82,6 +98,7 @@ class _HelpCenterState extends State<HelpCenter>{
     final value=query.trim().toLowerCase();
     final topics=helpTopics.where((topic){
       if(storeBuild&&!storeTestBuild&&(topic.id=='pro'||topic.id=='pro-tags'))return false;
+      if(topic.id=='cloud-backup'&&!(widget.cloud??cloudBackupVisible))return false;
       return value.isEmpty||[topic.title,topic.body,topic.zh,topic.en].any((s)=>s.toLowerCase().contains(value));
     }).toList();
     return Scaffold(appBar:AppBar(title:Text(t('功能說明'))),body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
@@ -103,7 +120,9 @@ Widget helpAction(BuildContext context,String topic)=>IconButton(
 );
 
 class PrivacyPage extends StatelessWidget {
-  const PrivacyPage({super.key});
+  /// Whether this build offers cloud backup; defaults to [cloudBackupVisible].
+  final bool? cloud;
+  const PrivacyPage({super.key,this.cloud});
 
   Future<void> _openPublicDocument(BuildContext context,String address,String error) async {
     try {
@@ -128,6 +147,11 @@ class PrivacyPage extends StatelessWidget {
     HubPanel(child:Text(bi('收藏、自訂入口、群組、使用統計、提醒與設定儲存在裝置上。錢包使用裝置安全儲存及系統驗證。相機與圖片辨識在裝置上執行，選取的圖片及條碼不會由本 App 上傳。加密備份由你選擇存放位置。','Favorites, custom entries, groups, usage statistics, reminders and settings are stored on your device. The wallet uses secure storage and device authentication. Camera and image scanning run on-device, and the app does not upload selected images or barcodes. You choose where encrypted backups are saved.'))),
     HubSection(bi('網路連線','Network access')),
     HubPanel(child:Text(bi('App 連線取得商家目錄。開啟商家連結後，相關服務由商家或第三方營運，適用其條款與隱私權政策。','The app uses the network to update its merchant directory. Merchant links open services operated by merchants or third parties under their own terms and privacy policies.'))),
+    if(cloud??cloudBackupVisible)...[
+      HubSection(bi('雲端備份（選用）','Cloud backup (optional)')),
+      HubPanel(child:Text(bi('只有你開啟雲端備份時才會使用。登入時，Google 會把你的 Email、名稱與大頭貼網址提供給 Firebase Authentication（Google 提供）建立帳號。備份內容在手機上以你的同步密碼加密後，才上傳到 Cloud Firestore（臺灣機房），我們與 Google 都無法讀取；版本、大小、裝置類型與更新時間未加密，用來判斷哪一份較新。登入狀態保存在裝置安全儲存區。你可以在雲端備份頁立即刪除雲端資料與帳號，手機上的資料不受影響。',
+        'Used only when you turn on cloud backup. When you sign in, Google gives your email, name and profile picture URL to Firebase Authentication (provided by Google) to create an account. Backup content is encrypted with your sync password on the phone before it is uploaded to Cloud Firestore (Taiwan region); neither we nor Google can read it. The revision, size, device type and update time are not encrypted and tell which copy is newer. The sign-in session is kept in the device\u2019s secure storage. You can delete the cloud data and account at any time from the cloud backup page; data on the phone is not affected.'))),
+    ],
     HubSection(bi('問題回報','Feedback')),
     HubPanel(child:Text(bi('經你同意後，回報內容、類型、商家名稱、App 版本及平台會傳送至私人回報服務供維護。連線服務商可能留存 IP 位址與安全紀錄。請勿在回報中提供個資。','With your consent, report text, category, merchant name, app version and platform are sent to a private feedback service for maintenance. Service providers may retain IP addresses and security logs. Keep personal data out of reports.'))),
     HubSection(bi('使用說明','Usage terms')),
