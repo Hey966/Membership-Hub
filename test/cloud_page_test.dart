@@ -5,6 +5,7 @@ import 'package:membership_hub/build_profile.dart';
 import 'package:membership_hub/cloud_backup.dart';
 import 'package:membership_hub/cloud_firebase.dart';
 import 'package:membership_hub/cloud_page.dart';
+import 'package:membership_hub/help_center.dart';
 import 'package:membership_hub/hub_language.dart';
 import 'package:membership_hub/wallet_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,6 +118,49 @@ void main() {
     expect(shown(store:false),isTrue);
     expect(shown(configured:false,preview:true),isFalse);
     expect(shown(configured:false,released:true),isFalse);
+  });
+
+  testWidgets('help and privacy describe cloud backup only when the build offers it',(tester) async {
+    tester.view.physicalSize = const Size(1080,2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    Finder list() => find.byType(Scrollable).first;
+
+    await tester.pumpWidget(const MaterialApp(home:HelpCenter()));
+    expect(find.byKey(const ValueKey('cloud-backup')),findsNothing);
+    await tester.pumpWidget(const MaterialApp(home:PrivacyPage()));
+    expect(find.text('雲端備份（選用）'),findsNothing);
+
+    await tester.pumpWidget(MaterialApp(key:UniqueKey(),home:const HelpCenter(cloud:true,initialTopic:'cloud-backup')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('28 字元的復原碼'),300,scrollable:list());
+    expect(find.text('雲端備份與換手機'),findsOneWidget);
+    expect(find.textContaining('28 字元的復原碼'),findsOneWidget);
+    expect(find.textContaining('忘記同步密碼：改用復原碼還原'),findsOneWidget);
+    expect(find.textContaining('「刪除雲端資料與帳號」會立即永久刪除'),findsOneWidget);
+    await tester.enterText(find.byType(TextField),'復原碼');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cloud-backup')),findsOneWidget);
+
+    await tester.pumpWidget(MaterialApp(key:UniqueKey(),home:const PrivacyPage(cloud:true)));
+    await tester.scrollUntilVisible(find.text('雲端備份（選用）'),200,scrollable:list());
+    expect(find.textContaining('Firebase Authentication'),findsOneWidget);
+    expect(find.textContaining('我們與 Google 都無法讀取'),findsOneWidget);
+
+    hubLanguage.value = 'en';
+    await tester.pumpWidget(MaterialApp(key:UniqueKey(),home:const HelpCenter(cloud:true,initialTopic:'cloud-backup')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('28-character recovery code'),300,scrollable:list());
+    expect(find.text('Cloud backup and new phones'),findsOneWidget);
+    expect(find.textContaining('28-character recovery code'),findsOneWidget);
+  });
+
+  testWidgets('the cloud page opens its help topic',(tester) async {
+    await open(tester,server);
+    await tapAndSettle(tester,find.byTooltip('功能說明'));
+    expect(find.byType(HelpCenter),findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('28 字元的復原碼'),300,scrollable:find.byType(Scrollable).first);
+    expect(find.textContaining('28 字元的復原碼'),findsOneWidget);
   });
 
   testWidgets('internal testing builds mark cloud backup as a test feature',(tester) async {

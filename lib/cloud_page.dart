@@ -13,7 +13,7 @@ import 'app_backup.dart';
 import 'build_profile.dart';
 import 'cloud_backup.dart';
 import 'cloud_firebase.dart';
-import 'help_center.dart' show bi;
+import 'help_center.dart' show HelpCenter, bi;
 import 'hub_language.dart';
 import 'hub_ui.dart';
 import 'wallet_data.dart';
@@ -440,7 +440,10 @@ class _CloudBackupPageState extends State<CloudBackupPage> {
     onPopInvokedWithResult:(didPop,_) {if (!didPop) _close();},
     child:Scaffold(
       appBar:AppBar(title:Text(bi('雲端備份','Cloud backup')),
-        leading:BackButton(onPressed:_busy ? null : _close)),
+        leading:BackButton(onPressed:_busy ? null : _close),
+        // This page only exists in builds that offer cloud backup.
+        actions:[IconButton(tooltip:t('功能說明'),icon:const Icon(Icons.help_outline),onPressed:_busy ? null : () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder:(_) => const HelpCenter(initialTopic:'cloud-backup',cloud:true))))]),
       body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
         HubHero(title:bi('雲端備份','Cloud backup'),
           subtitle:bi('端對端加密 · 換手機時還原','End-to-end encrypted · restore on a new phone'),icon:Icons.cloud_outlined),
