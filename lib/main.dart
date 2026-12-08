@@ -416,8 +416,21 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
       if(m.source.isNotEmpty)TextButton(onPressed:()=>openUrl(m.source),child:Text(t('查證來源'))),
       if(m.lineSource.isNotEmpty)TextButton(onPressed:()=>openUrl(m.lineSource),child:Text(t('LINE 查證來源'))),
       if(m.id.startsWith('local-'))TextButton(onPressed:() {Navigator.pop(ctx);edit(m);},child:Text(t('編輯自訂商家'))),
-      if(m.id.startsWith('local-'))TextButton(onPressed:() async {Navigator.pop(ctx);setState((){custom.removeWhere((x)=>x.id==m.id);favorites.remove(m.id);counts.remove(m.id);groups.remove(m.id);});await save();await prefs?.setString('smart_groups_v1',jsonEncode(groups));},child:Text(t('移除自訂商家'))),
+      if(m.id.startsWith('local-'))TextButton(onPressed:(){Navigator.pop(ctx);removeCustom(m);},child:Text(t('移除自訂商家'))),
     ])))));
+  }
+  Future<void> removeCustom(Merchant m) async {
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(bi('移除自訂商家？','Remove this custom entry?')),
+      content:Text(bi('「${m.name}」的收藏、使用次數與自訂群組也會一併移除。','Its favorite, launch count and custom group for “${m.name}” are removed too.')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(t('取消'))),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(bi('移除','Remove')))]));
+    if(ok!=true||!mounted)return;
+    setState((){custom.removeWhere((x)=>x.id==m.id);favorites.remove(m.id);counts.remove(m.id);groups.remove(m.id);
+      manualOrder=manualOrder.where((id)=>id!=m.id).toList();});
+    await save();
+    await prefs?.setString('smart_groups_v1',jsonEncode(groups));
+    await prefs?.setStringList(manualOrderKey,manualOrder);
   }
   Future<void> edit([Merchant? existing]) async {
     final form=GlobalKey<FormState>();
