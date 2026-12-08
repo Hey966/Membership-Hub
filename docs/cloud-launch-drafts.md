@@ -115,7 +115,7 @@
 
 - [x] Firestore 位置已確認為 asia-east1（12-08）
 - [ ] 使用者截圖確認「整合」頁沒有開 Google Analytics
-- [ ] Firebase 主控台已發布 `backend/firebase/firestore.rules`
+- [x] Firebase 主控台已發布 `backend/firebase/firestore.rules`（12-08 20:33）
 - [ ] 在 App 實際完成一次：開啟、備份、在第二台手機用復原碼還原、刪除帳號，並在 Firebase 主控台確認帳號與 `backups/{uid}` 都已消失
 - [ ] 刪除帳號網址在瀏覽器打得開，未登入也能看
 - [ ] 隱私權政策、服務條款、支援頁、Data safety 與 App 版本同時上線
