@@ -1,0 +1,40 @@
+name: Make screenshot sample backup
+# Builds the encrypted full backup of fictional data used for Play screenshots
+# (docs/play-screenshots.md). Run it on the day of the shoot: reminder dates
+# count from that day. Restoring it replaces all data in the app, so use a test
+# device, or export your own full backup first.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: screenshot-sample
+  cancel-in-progress: true
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build the sample backup
+        env:
+          TZ: Asia/Taipei
+        run: |
+          set -euo pipefail
+          bash tools/prepare.sh "$RUNNER_TEMP/membership_store"
+          name="membership-hub-screenshot-sample-$(date +%Y%m%d).json"
+          echo "SAMPLE_NAME=$name" >> "$GITHUB_ENV"
+          cd "$RUNNER_TEMP/membership_store"
+          SAMPLE_BACKUP_OUT="$RUNNER_TEMP/$name" flutter test test/screenshot_sample_test.dart
+          test -s "$RUNNER_TEMP/$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: membership-hub-screenshot-sample
+          path: ${{ runner.temp }}/${{ env.SAMPLE_NAME }}
+          if-no-files-found: error
+          retention-days: 7
