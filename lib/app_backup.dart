@@ -94,22 +94,25 @@ class AppBackup {
     }),List.of(cards));
   }
 
-  Future<Uint8List> encrypt(String password) {
-    final raw = jsonEncode({
-      'preferences': validateBackupPreferences(preferences),
-      'cards': jsonDecode(encodeWallet(cards)),
-    });
-    return BackupEncryption.encrypt(raw,password,tag:_backupTag,limit:appBackupMaxBytes);
-  }
+  /// The validated plaintext shared by file and cloud backups.
+  String encodePayload() => jsonEncode({
+    'preferences': validateBackupPreferences(preferences),
+    'cards': jsonDecode(encodeWallet(cards)),
+  });
 
-  static Future<AppBackup> decrypt(Uint8List bytes,String password) async {
-    final raw = await BackupEncryption.decrypt(bytes,password,tag:_backupTag,limit:appBackupMaxBytes);
+  static AppBackup decodePayload(String raw) {
     final payload = jsonDecode(raw);
     if (payload is! Map || payload.length != 2 || !payload.containsKey('cards')) {
       throw const FormatException('backup');
     }
     return AppBackup(validateBackupPreferences(payload['preferences']),decodeWallet(jsonEncode(payload['cards'])));
   }
+
+  Future<Uint8List> encrypt(String password) =>
+    BackupEncryption.encrypt(encodePayload(),password,tag:_backupTag,limit:appBackupMaxBytes);
+
+  static Future<AppBackup> decrypt(Uint8List bytes,String password) async =>
+    decodePayload(await BackupEncryption.decrypt(bytes,password,tag:_backupTag,limit:appBackupMaxBytes));
 }
 
 Future<void> _writePreferences(SharedPreferences prefs,Map<String,Object> values) async {
