@@ -9,7 +9,7 @@
 Google 自 2026 年起推行「Android 開發者驗證」：每個套件名稱都要登記在某個開發者帳戶下，Play 上的 App 須在 2026-09-30 前完成登記。這會影響建立 App 時的名稱檢查。
 
 1. **身分驗證還沒通過。** Play 的說明指出，要先完成身分驗證，才能登記套件名稱。驗證完成前做的名稱檢查，可能不是最終結果。這也是交接檔決定「驗證通過後再試一次」的原因。
-2. **這個名稱已在 Android 上出現過，需要證明擁有權。** v1.6.0 到 v1.9.0 都以 APK 發布並有人安裝，所以對 Google 來說這不是新名稱。
+2. **這個名稱已在 Android 上出現過，需要證明擁有權。** 從 v0.3.4 到 v1.9.0 都以 APK 在 GitHub 發布並有人安裝，所以對 Google 來說這不是新名稱。
    - Android 開發者文件的說法：「If you have been using the name outside of Google Play, you can still use it on Google Play.」
    - 登記既有名稱時，可能需要證明你持有簽署私鑰（「may include proving ownership of the private signing keys」）。
    - 依目前看到的資料，證明方式是上傳一個用同一把金鑰簽署的 APK，由系統比對簽章。安裝量過半的那把金鑰有優先權。v1.9.0 的金鑰就是這個名稱唯一用過的金鑰。
@@ -30,7 +30,7 @@ Google 自 2026 年起推行「Android 開發者驗證」：每個套件名稱�
    - 如果要求填憑證指紋：填 v1.9.0 的 App 簽署憑證 SHA-256（`45f668aa…f0f6bf`，完整值見 repository variable 或 v1.9.0 發布流程的驗證紀錄）。
    - 如果畫面要求的檔案有特殊內容（例如 Google 指定要放進 App 的驗證碼），截圖給 AI。AI 可以照要求開分支，從 main 建置用同一把金鑰簽署的版本，簽署仍由 GitHub Actions 用既有 secret 完成。
 4. 【使用者】確認自己其他的 Google 帳號，以及 Android Developer Console，有沒有登記過這個名稱。有的話，可以從那個帳戶移轉到 Hey966 Lab，或在那邊放棄登記後再試。
-5. 【使用者】以上都不行時，聯絡 Play 開發者支援，說明這個名稱自 v1.4.0 起以 APK 發行、從未上過 Play，並附上 v1.9.0 APK 與憑證指紋，請求登記。
+5. 【使用者】以上都不行時，聯絡 Play 開發者支援，說明這個名稱自 v0.3.4 起以 APK 發行、從未上過 Play，並附上 v1.9.0 APK 與憑證指紋，請求登記。
 
 ## 最後退路：改用新的套件名稱
 
