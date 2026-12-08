@@ -1,0 +1,29 @@
+# Firebase 設定（雲端備份第 1 階段）
+
+專案：`membership-hub-f2062`（顯示名稱 Membership Hub，Spark 免費方案）。2026-12-08 由使用者建立。
+
+## 已完成（使用者，12-08）
+
+- 建立專案，不啟用 Google Analytics。
+- Authentication：Google 登入已啟用，公開名稱「Membership Hub」，支援信箱為營運者 Email。Apple 登入等 iOS 上架再開。
+- Firestore：`(default)` 資料庫，正式版模式（預設全部拒絕）。位置應為 `asia-east1`（臺灣），待截圖確認。
+
+## 架構
+
+- App 不使用 Firebase SDK，直接呼叫 REST API（`lib/cloud_firebase.dart`）：
+  - 登入：`google_sign_in` 取得 Google ID token → Identity Toolkit `accounts:signInWithIdp` 換成 Firebase 工作階段；refresh token 存安全儲存區，ID token 只放記憶體。
+  - 資料：Firestore REST `batchGet` 一次讀取、`commit` 一次原子寫入，以中繼資料的 `updateTime` 當前置條件，兩台裝置不會同時成功。
+  - 原因：Firestore iOS SDK 需要編譯大型原生套件並提高最低 iOS 版本；REST 只需 HTTP，所有請求都能在測試中模擬。
+- 資料位置：`backups/{uid}`（版本號、區塊數、大小、裝置名稱、伺服器時間）與 `backups/{uid}/chunks/{0..4}`（密文，每塊最多 900000 位元組，低於 Firestore 1 MiB 文件上限）。內容在裝置上加密（見 [cloud-sync-design.md](cloud-sync-design.md)）。
+- 安全規則：[`backend/firebase/firestore.rules`](../backend/firebase/firestore.rules)。只有本人能讀寫自己的備份；版本號只能加 1（新建時為正整數）；區塊必須帶同一次寫入的版本號；限制欄位、型別、大小與伺服器時間；其他路徑全部關閉。
+- 規則測試：`backend/firebase/rules.test.mjs`，用 Firestore 模擬器跑（`npm ci && npm test`），CI 工作流程 Firestore rules 在相關檔案變更時執行。
+
+## 使用者待辦
+
+1. **發布安全規則：** Firebase 控制台 → Firestore → 規則，把 `backend/firebase/firestore.rules` 全文貼上取代原內容 → 發布。只有在規則檔有變更並合併後才需要重貼。
+2. **新增 Android 應用程式**（之後由 AI 帶著做）：套件名稱 `com.hey966.membership_hub`，加入 Play App Signing 憑證的 SHA-1；取得 Web API 金鑰與 Google 登入用的 Web 用戶端 ID，設為 GitHub variables `FIREBASE_API_KEY`、`GOOGLE_SERVER_CLIENT_ID`（兩者都是公開識別碼，不是 secret，但仍不要貼進聊天）。
+3. **App Check**：之後評估，避免他人冒用 API 金鑰濫用配額。
+
+## 建置參數
+
+`CloudConfig.fromEnvironment`：`FIREBASE_PROJECT_ID`（預設 `membership-hub-f2062`）、`FIREBASE_API_KEY`、`GOOGLE_SERVER_CLIENT_ID`。後兩者未設定時雲端備份不可用。

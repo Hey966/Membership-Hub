@@ -124,7 +124,11 @@
 - **還原要確認後才記錄：** `download` 只解密不記錄；畫面套用備份成功（或使用者明確選擇保留本機資料）後才呼叫 `accept`。取消還原的手機不會被當成已同步，不能用空資料蓋掉雲端。
 - **換密碼前要先解決衝突：** 本機版本號落後雲端時，換密碼會被拒絕（`CloudBackupConflict`）。
 
-### 接 Firebase 時要做（需使用者先建立 Firebase 專案）
+### Firebase 後端（12-08，PR 審核中）
+
+Firebase 專案 `membership-hub-f2062` 已建立。後端以 REST API 實作（`lib/cloud_firebase.dart`，不使用 Firebase SDK），Firestore 存 `backups/{uid}` 與最多 5 個 900000 位元組的密文區塊，安全規則與模擬器測試在 `backend/firebase/`。設定與待辦見 [firebase-setup.md](firebase-setup.md)。
+
+### 接 Firebase 時要做（原清單）
 
 1. 實作 `CloudBackupRemote`：Firebase Auth（Google、Apple 登入），Firestore 或 Cloud Storage 存每位使用者一份密文；`put` 必須用交易（transaction）或前置條件做到「版本號相同才寫入」，安全規則限制只能讀寫自己的文件、大小 4 MiB 以內。
 2. 設定頁「雲端備份」畫面：開啟並顯示復原碼一次（要使用者確認已抄下）、立即備份、還原（沿用現有完整還原的確認畫面與 `restoreAppBackup`）、衝突提示、換密碼、刪除雲端資料與帳號。
