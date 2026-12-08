@@ -22,6 +22,7 @@ import 'pro_pages.dart';
 import 'store_links.dart';
 import 'entry_tools.dart';
 import 'app_backup.dart';
+import 'cloud_page.dart';
 import 'wallet_data.dart' show WalletStore;
 
 final hubThemeMode=ValueNotifier<ThemeMode>(ThemeMode.system);
@@ -541,19 +542,28 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
       final restored=await Navigator.of(context).push<bool>(MaterialPageRoute(
         settings:const RouteSettings(name:'/hub-wallet'),builder:(_)=>const WalletPage(),
       ));
-      if(mounted&&prefs!=null&&(restored==true||prefs!.containsKey(appBackupJournal))){
-        final p=prefs!;
-        setState((){selectedTags.clear();category='全部';ready=false;});
-        await load();
-        if(!mounted||prefs==null)return;
-        hubLanguage.value=validLanguage(p.getString('hub_language'));
-        hubThemeMode.value=ThemeMode.values.firstWhere((v)=>v.name==p.getString('themeMode'),orElse:()=>ThemeMode.system);
-        await ProScope.of(context)?.reloadPreferences();
-        if(!mounted)return;
-        await syncNativeLanguage(resync:true);
-        if(mounted&&restored==true)msg(bi('完整備份已還原。','Full backup restored.'));
-      }
+      await _reloadAfterRestore(restored==true);
     }finally{_walletOpen=false;if(mounted)_consumeShortcut();}
+  }
+  /// Reloads everything after a full backup was applied (or a restore was
+  /// interrupted and its journal is still present).
+  Future<void> _reloadAfterRestore(bool restored) async {
+    if(!mounted||prefs==null||!(restored||prefs!.containsKey(appBackupJournal)))return;
+    final p=prefs!;
+    setState((){selectedTags.clear();category='全部';ready=false;});
+    await load();
+    if(!mounted||prefs==null)return;
+    hubLanguage.value=validLanguage(p.getString('hub_language'));
+    hubThemeMode.value=ThemeMode.values.firstWhere((v)=>v.name==p.getString('themeMode'),orElse:()=>ThemeMode.system);
+    await ProScope.of(context)?.reloadPreferences();
+    if(!mounted)return;
+    await syncNativeLanguage(resync:true);
+    if(mounted&&restored)msg(bi('完整備份已還原。','Full backup restored.'));
+  }
+  Future<void> showCloudBackup() async {
+    final restored=await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder:(_)=>CloudBackupPage(deps:CloudBackupDeps.production())));
+    await _reloadAfterRestore(restored==true);
   }
   Future<void> showReminders() async {
     if(!mounted||_remindersOpen)return;
@@ -622,6 +632,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
         Divider(),
       ],
       settingsRow(Icons.wallet,t('會員錢包'),t('離線條碼、裝置解鎖及加密備份'),onTap:showWallet),
+      if(cloudBackupVisible)...[Divider(),settingsRow(Icons.cloud_outlined,bi('雲端備份','Cloud backup'),bi('加密備份到雲端，換手機時還原','Encrypted cloud backup for a new phone'),onTap:showCloudBackup)],
       Divider(),settingsRow(Icons.event_available,t('到期提醒'),t('會員期限、優惠券與點數到期'),onTap:showReminders),
       Divider(),settingsRow(Icons.bar_chart,t('使用統計'),t('本機會員入口開啟次數'),onTap:showUsage),
       if(Platform.isAndroid)...[Divider(),settingsRow(Icons.widgets_outlined,t('桌面小工具'),t('長按主畫面 → 小工具 → Membership Hub'))],

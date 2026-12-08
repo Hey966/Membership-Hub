@@ -21,6 +21,7 @@ dependencies:
   barcode_widget: 2.0.4
   file_picker: 13.4.1
   mobile_scanner: 7.5.0
+  google_sign_in: 7.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
