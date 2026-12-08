@@ -22,6 +22,9 @@ void main(){
           ])),HubSection('分類',subtitle:'選擇類別'),HubPanel(child:Text('測試'))
         ]))))));
       expect(find.text('你的會員入口'),findsOneWidget);
+      // Labels stay on one line, so the three stats line up.
+      final heights=tester.widgetList(find.byType(HubStat)).map((w)=>tester.getSize(find.byWidget(w)).height).toSet();
+      expect(heights,hasLength(1));
       expect(tester.takeException(),isNull);
     });
     testWidgets('feedback form renders without sending '+brightness.name,(tester) async {
