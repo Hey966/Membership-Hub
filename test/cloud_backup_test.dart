@@ -134,7 +134,9 @@ void main() {
       final downloaded = await b.service.download(code:RecoveryCode.parse(code.text));
       expect(downloaded!.remote.revision,2);
       expect(downloaded.backup.cards.map((c) => c.data),['CAFE-SECRET-0042','MALL-SECRET-0099']);
+      expect(b.service.enabled,isFalse);
       await restoreAppBackup(b.prefs,b.wallet,downloaded.backup);
+      await b.service.accept(downloaded);
       expect(b.prefs.getStringList('favorites'),['family']);
       expect((await b.wallet.read()).length,2);
       expect(await b.service.backupNow(),3);
@@ -148,7 +150,7 @@ void main() {
       final aKeys = await FlutterSecureStorage().readAll();
 
       final b = await device(remote,'B');
-      await b.service.download(password:password);
+      await b.service.accept((await b.service.download(password:password))!);
       expect(await b.service.backupNow(),2);
 
       // Back on phone A, which last saw revision 1.
@@ -173,7 +175,7 @@ void main() {
       final aKeys = await FlutterSecureStorage().readAll();
 
       final b = await device(remote,'B');
-      await b.service.download(code:code);
+      await b.service.accept((await b.service.download(code:code))!);
       expect(await b.service.changePassword('my new sync password'),2);
 
       final c = await device(remote,'C');
@@ -193,6 +195,43 @@ void main() {
       expect((await d.service.download(password:'my new sync password'))!.backup.cards.length,2);
     });
 
+    test('a download that is not applied leaves the phone unsynced',() async {
+      final remote = FakeCloudRemote();
+      await (await device(remote,'A',cards:const [cafe])).service.enable(password);
+      final b = await device(remote,'B');
+      final downloaded = await b.service.download(password:password);
+      expect(downloaded!.backup.cards.single.id,cafe.id);
+      // The user cancels the restore: nothing is recorded, so the empty
+      // wallet on this phone cannot be uploaded over the cloud copy.
+      expect(b.service.enabled,isFalse);
+      expect(await FlutterSecureStorage().read(key:CloudKeyStore.key),isNull);
+      await expectLater(b.service.backupNow(),throwsStateError);
+      expect(remote.puts,1);
+    });
+
+    test('changing the password on an outdated phone asks to resolve the conflict first',() async {
+      final remote = FakeCloudRemote();
+      final a = await device(remote,'A',cards:const [cafe]);
+      await a.service.enable(password);
+      final aState = a.prefs.getString(cloudStateKey)!;
+      final aKeys = await FlutterSecureStorage().readAll();
+
+      final b = await device(remote,'B',cards:const [mall]);
+      await b.service.accept((await b.service.download(password:password))!);
+      expect(await b.service.backupNow(),2);
+
+      SharedPreferences.setMockInitialValues({cloudStateKey:aState});
+      FlutterSecureStorage.setMockInitialValues(aKeys);
+      final prefs = await SharedPreferences.getInstance();
+      final service = CloudBackupService(remote:remote,prefs:prefs,deviceLabel:'A',
+        snapshot:() async => AppBackup.snapshot(prefs,const [cafe]));
+      await expectLater(service.changePassword('another sync password'),
+        throwsA(isA<CloudBackupConflict>().having((e) => e.remoteRevision,'remote revision',2)));
+      await expectLater(service.backupNow(),throwsA(isA<CloudBackupConflict>()));
+      expect(remote.stored!.deviceLabel,'B');
+      expect(remote.puts,2);
+    });
+
     test('enabling when the account already has a backup is refused',() async {
       final remote = FakeCloudRemote();
       await (await device(remote,'A',cards:const [cafe])).service.enable(password);
@@ -208,7 +247,8 @@ void main() {
       await a.service.enable(password);
       FlutterSecureStorage.setMockInitialValues({});
       await expectLater(a.service.backupNow(),throwsA(isA<CloudBackupLocked>()));
-      await a.service.download(password:password);
+      // The user unlocks again and keeps this phone's data.
+      await a.service.accept((await a.service.download(password:password))!);
       expect(await a.service.backupNow(),2);
     });
 

@@ -242,6 +242,16 @@ class CloudEnvelope {
 /// What the server keeps for one user.
 typedef RemoteBackup = ({Uint8List bytes,int revision,DateTime updatedAt,String deviceLabel});
 
+/// A decrypted cloud backup that is not applied yet. See
+/// [CloudBackupService.download].
+class CloudDownload {
+  CloudDownload._(this.backup,this.remote,this._envelope,this._dataKey);
+  final AppBackup backup;
+  final RemoteBackup remote;
+  final CloudEnvelope _envelope;
+  final SecretKey _dataKey;
+}
+
 /// Another device uploaded since this one last saw the backup.
 class CloudBackupConflict implements Exception {
   const CloudBackupConflict(this.remoteRevision);
@@ -375,9 +385,11 @@ class CloudBackupService {
   }
 
   /// Downloads and decrypts the backup with the sync password or the recovery
-  /// code (exactly one). The caller shows a summary and applies it with
-  /// restoreAppBackup; this device then keeps the key for later uploads.
-  Future<({AppBackup backup,RemoteBackup remote})?> download({String? password,RecoveryCode? code}) async {
+  /// code (exactly one). Nothing is recorded yet: the caller shows a summary,
+  /// applies it with restoreAppBackup and only then calls [accept]. If the user
+  /// cancels or the restore fails, the device stays as it was, so a later
+  /// upload cannot replace the cloud copy with data that was never restored.
+  Future<CloudDownload?> download({String? password,RecoveryCode? code}) async {
     if ((password == null) == (code == null)) throw ArgumentError('password or recovery code');
     final found = await remote.fetch();
     if (found == null) return null;
@@ -385,10 +397,14 @@ class CloudBackupService {
     final dataKey = password != null
       ? await envelope.unlockWithPassword(password)
       : await envelope.unlockWithRecoveryCode(code!);
-    final backup = await envelope.open(dataKey);
-    await _remember(found.revision,envelope,dataKey);
-    return (backup:backup,remote:found);
+    return CloudDownload._(await envelope.open(dataKey),found,envelope,dataKey);
   }
+
+  /// Records a download as this device's synced state. Call it after the
+  /// backup was applied, or when the user explicitly chose to keep this
+  /// device's data (the next [backupNow] then replaces the cloud copy).
+  Future<void> accept(CloudDownload download) =>
+    _remember(download.remote.revision,download._envelope,download._dataKey);
 
   /// After unlocking with the recovery code, sets a new sync password. Other
   /// devices keep working because the data key does not change.
@@ -396,6 +412,8 @@ class CloudBackupService {
     final (:state,:dataKey) = await _unlocked();
     final found = await remote.fetch();
     if (found == null) throw const CloudBackupConflict(0);
+    // Changing the password must not mark newer cloud data as synced here.
+    if (found.revision != state.revision) throw CloudBackupConflict(found.revision);
     final current = CloudEnvelope.decode(found.bytes);
     if (!_sameBytes(current.keyId,state.envelope.keyId)) throw const CloudBackupLocked();
     final envelope = await current.withNewPassword(dataKey,password);

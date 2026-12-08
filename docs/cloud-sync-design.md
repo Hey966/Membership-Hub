@@ -110,7 +110,7 @@
 
 ### 已完成（不連網、尚無畫面）
 
-`lib/cloud_backup.dart`，測試在 `test/cloud_backup_test.dart`（15 項，用記憶體內的假後端 `test/support/fake_cloud_remote.dart`）。
+`lib/cloud_backup.dart`，測試在 `test/cloud_backup_test.dart`（17 項，用記憶體內的假後端 `test/support/fake_cloud_remote.dart`）。
 
 - **復原碼：** 120 位元亂數，Crockford base32，加 20 位元檢查碼，共 28 字元、7 組（`XXXX-XXXX-…`）。輸入時不分大小寫、可省略連字號，O 當 0、I／L 當 1；打錯一個字、少一個字會被擋下。
 - **雲端文件格式 `membership-hub-cloud-v1`：** 隨機 256 位元資料金鑰以 AES-256-GCM 加密完整備份（內容與檔案備份相同，共用 `AppBackup.encodePayload`）。資料金鑰存兩份：
@@ -121,6 +121,8 @@
 - **本機保存：** 資料金鑰存在作業系統安全儲存區（與錢包相同設定），日常備份不必輸入密碼；偏好設定只存版本號與包裝後的金鑰，不含內容。
 - **流程（`CloudBackupService`）：** 開啟（帳號已有備份時拒絕，改走還原）、立即備份、用密碼或復原碼下載、衝突後覆蓋（保留其他裝置改過的密碼）、換密碼、本機關閉、刪除雲端資料（不動本機資料）。
 - **衝突：** 上傳帶自己最後看到的版本號，後端版本不同就拒絕（`CloudBackupConflict`），由使用者選擇先還原或覆蓋。
+- **還原要確認後才記錄：** `download` 只解密不記錄；畫面套用備份成功（或使用者明確選擇保留本機資料）後才呼叫 `accept`。取消還原的手機不會被當成已同步，不能用空資料蓋掉雲端。
+- **換密碼前要先解決衝突：** 本機版本號落後雲端時，換密碼會被拒絕（`CloudBackupConflict`）。
 
 ### 接 Firebase 時要做（需使用者先建立 Firebase 專案）
 
