@@ -75,13 +75,21 @@ class HubHero extends StatelessWidget {
 class HubStat extends StatelessWidget {
   final String value,label;
   const HubStat({super.key,required this.value,required this.label});
+  /// One line of [text]: on a narrow screen with a large system font the text
+  /// shrinks instead of breaking a short label such as 會員入口 over two lines,
+  /// and the line keeps its full height so stats side by side line up.
+  static Widget one(BuildContext context,String text,TextStyle style){
+    final line=style.copyWith(height:1.25);
+    return SizedBox(height:MediaQuery.textScalerOf(context).scale(line.fontSize??14)*1.25,
+      child:FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(text,maxLines:1,style:line)));
+  }
   @override Widget build(BuildContext context){
     final cs=Theme.of(context).colorScheme;
     return Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:9),
       decoration:BoxDecoration(color:cs.surface.withValues(alpha:.58),borderRadius:BorderRadius.circular(12)),
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
-        Text(label,style:Theme.of(context).textTheme.bodySmall)
+        one(context,value,Theme.of(context).textTheme.titleLarge!.copyWith(fontWeight:FontWeight.w800)),
+        one(context,label,Theme.of(context).textTheme.bodySmall!)
       ]));
   }
 }
