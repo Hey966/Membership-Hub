@@ -21,7 +21,7 @@
 
 - Firestore 規則只讓本人讀寫自己的資料（`backend/firebase/firestore.rules`），其他路徑全部關閉。
 - 專案在 Firebase 免費方案（Spark），沒有開 Google Analytics，App 沒有加入 Firebase SDK 或分析工具。
-- **待確認：** Firestore 位置。使用者建立時選的應是 `asia-east1`（臺灣），請截圖確認後把下面的「〔位置〕」換成實際地區。
+- Firestore 位置：`asia-east1`（臺灣），12-08 使用者截圖確認。
 
 ## 隱私權政策（`backend/public/privacy/`）
 
@@ -48,7 +48,7 @@
 > - **帳號資料：** 登入時，Google 會把你的 Google 帳號 Email、名稱與大頭貼網址提供給 Firebase Authentication，建立一組使用者 ID。我們只用這些資料讓你登入、找到你自己的備份，並在你來信要求刪除時確認身分，不會用來寄送行銷訊息。
 > - **備份內容：** 你的收藏、設定、自訂商家與群組、提醒與會員錢包，會先在你的裝置上用 AES-256-GCM 加密，才上傳到 Cloud Firestore。解密用的金鑰只存在你的裝置，並由你設定的同步密碼與 App 產生的復原碼保護。我們與 Google 都無法讀取備份內容，也無法替你找回同步密碼或復原碼；兩者都遺失時，雲端備份無法還原。
 > - **備份資訊：** 為了判斷哪一份備份較新，雲端會以未加密的形式保存版本編號、資料大小、裝置類型（Android 或 iPhone）與更新時間。
-> - **服務商與地區：** 帳號與備份由 Google 的 Firebase（Firebase Authentication、Cloud Firestore）代為處理與保存，資料存放於〔位置〕的 Google Cloud 機房。Google 作為服務商，可能依其政策處理連線 IP 位址與安全紀錄。
+> - **服務商與地區：** 帳號與備份由 Google 的 Firebase（Firebase Authentication、Cloud Firestore）代為處理與保存，資料存放於臺灣（asia-east1）的 Google Cloud 機房。Google 作為服務商，可能依其政策處理連線 IP 位址與安全紀錄。
 > - **保留與刪除：** 帳號與雲端備份會保存到你刪除為止。你可以在「設定 → 雲端備份」按「刪除雲端資料與帳號」立即刪除；無法使用 App 時，請依 https://membership-hub-feedback.netlify.app/delete-account/ 的說明來信。刪除後資料立即從服務中移除，Google 的系統備份可能需要一段時間才會完全清除。只關閉或登出雲端備份時，雲端資料會保留。
 > - **在裝置上的資料：** 登入狀態以作業系統安全儲存區保存。關閉雲端備份或刪除帳號，都不會刪除你手機上的資料。
 
@@ -113,7 +113,8 @@
 
 ## 上線前檢查
 
-- [ ] 使用者截圖確認 Firestore 位置與 Analytics 未開啟，填入〔位置〕
+- [x] Firestore 位置已確認為 asia-east1（12-08）
+- [ ] 使用者截圖確認「整合」頁沒有開 Google Analytics
 - [ ] Firebase 主控台已發布 `backend/firebase/firestore.rules`
 - [ ] 在 App 實際完成一次：開啟、備份、在第二台手機用復原碼還原、刪除帳號，並在 Firebase 主控台確認帳號與 `backups/{uid}` 都已消失
 - [ ] 刪除帳號網址在瀏覽器打得開，未登入也能看
