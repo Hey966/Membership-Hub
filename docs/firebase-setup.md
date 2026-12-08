@@ -24,7 +24,8 @@
 1. **發布安全規則【12-08 已完成】：** Firebase 控制台 → Firestore → 規則，把 `backend/firebase/firestore.rules` 全文貼上取代原內容 → 發布。只有在規則檔有變更並合併後才需要重貼。
 2. **新增 Android 應用程式**（之後由 AI 帶著做）：套件名稱 `com.hey966.membership_hub`，加入 Play App Signing 憑證的 SHA-1；取得 Web API 金鑰與 Google 登入用的 Web 用戶端 ID，設為 GitHub variables `FIREBASE_API_KEY`、`GOOGLE_SERVER_CLIENT_ID`（兩者都是公開識別碼，不是 secret，但仍不要貼進聊天）。
 3. **新增 iOS 應用程式**（iOS 上架前，之後由 AI 帶著做）：Firebase 專案設定 → 新增應用程式 → iOS，Bundle ID 填 `com.hey966.membershipHub`（注意大小寫，與 Android 套件名稱不同）。完成後在 Google Cloud 主控台的「API 和服務 → 憑證」會出現「iOS client (auto created by Google Service)」，複製它的用戶端 ID（格式 `數字-英數.apps.googleusercontent.com`），設為 GitHub variable `GOOGLE_IOS_CLIENT_ID`。不需要下載或提交 `GoogleService-Info.plist`（App 不用 Firebase SDK）。
-4. **App Check**：之後評估，避免他人冒用 API 金鑰濫用配額。
+4. **限制 API 金鑰**（設定 `FIREBASE_API_KEY` 的同一天做，步驟見下方「API 金鑰限制」）。
+5. **App Check**：之後評估。App 不用 Firebase SDK，要接 App Check 需另外以 REST 取得 Play Integrity 權杖，暫不做。
 
 ## 建置參數
 
@@ -48,3 +49,38 @@ iOS 另需 `GOOGLE_IOS_CLIENT_ID`，而且要**同時**用在兩個地方：
 目前所有建置都是商店版，`cloudBackupReleased` 為 false，一般建置設定好變數後仍看不到雲端備份。
 
 **內部測試版會顯示：** 在 `main` 手動執行 Build store releases，同時勾選 Play 簽署與「internal testing only」時，Android 建置會帶 `--dart-define=CLOUD_BACKUP_PREVIEW=true`（記錄會出現警告），設定頁顯示雲端備份，頁面上方標示「測試中的功能」。這個 AAB 只能上傳到 Play 內部測試軌，不可推廣到審查或正式版；正式送審要不勾「internal testing only」重新建置，因為同一個建置號只能上傳一次，Play 也會擋下重複的版本。iOS 建置不會開啟。
+
+## API 金鑰限制
+
+`FIREBASE_API_KEY` 會編進 App，任何人拆開 App 都看得到。這是 Firebase 的正常設計：資料靠登入與安全規則保護，不靠金鑰保密。但仍應限制這把金鑰**只能呼叫我們用到的 API**，避免被拿去用在其他 Google 服務上。
+
+### 用哪一把金鑰
+
+- 用 Firebase 專案設定 →「一般設定」顯示的 **網頁 API 金鑰**（Web API Key）。在 Google Cloud 主控台的名稱通常是「Browser key (auto created by Firebase)」。
+- **不要用**註冊 Android App 後自動產生的「Android key (auto created by Firebase)」。它通常限定只有帶著 Android 套件名稱與簽署憑證的請求才能用（Firebase SDK 會自動帶上），但本 App 直接用 REST 呼叫，請求不帶這些資訊，登入會失敗，錯誤是 403 或 `API_KEY_ANDROID_APP_BLOCKED`。
+- iOS 也用同一把網頁 API 金鑰。
+
+### 設定步驟（使用者，需要電腦或「電腦版網站」模式）
+
+1. 開 [Google Cloud 主控台 → API 和服務 → 憑證](https://console.cloud.google.com/apis/credentials?project=membership-hub-f2062)，確認上方專案是 `membership-hub-f2062`。
+2. 在「API 金鑰」找到值與 Firebase 網頁 API 金鑰相同的那把（點「顯示金鑰」比對，**不要截圖金鑰本身**），點名稱進入編輯。
+3. **應用程式限制**：選「無」。
+   - 「Android 應用程式」或「iOS 應用程式」限制要靠 SDK 自動帶的標頭，本 App 不帶，選了會讓登入失敗。
+   - 「HTTP 參照網址」只適用網頁。
+4. **API 限制**：選「限制金鑰」，只勾這三個：
+   - **Identity Toolkit API**（Google 登入、刪除帳號）
+   - **Token Service API**（更新登入權杖）
+   - **Cloud Firestore API**（讀寫雲端備份）
+   如果清單是 Firebase 預先勾好的一長串，可以改成只留這三個；之後若加入其他 Firebase 功能再補勾。
+5. 按「儲存」，生效可能要幾分鐘。
+6. 截圖「API 限制」那一區給 AI 核對；金鑰值不要入鏡。
+
+### 其他安全設定（使用者確認即可）
+
+- **Authentication → 登入方式**：只啟用 Google。Email／密碼、匿名、電話等保持停用。否則任何人都能用這把金鑰建立帳號，雖然安全規則仍只讓帳號讀寫自己的備份，但會多出無用帳號並占用配額。
+- **方案維持 Spark（免費）**：沒有綁定付款方式，被濫用時只會達到每日免費額度上限，暫停服務，不會產生帳單。若日後升級 Blaze，要先在 Google Cloud 設定預算警示。
+- **用量監看**：Firestore →「用量」分頁可以看每日讀寫次數。內部測試期間一個人用，每天應該只有個位數到數十次；明顯暴增時告訴 AI。
+
+### 驗證
+
+限制設定後，在內部測試版照 [內部測試實機檢查清單](internal-testing-checklist.md) 第 5 節做一次「登入 → 開啟 → 立即備份」。三步都成功，就表示三個 API 都有開到。登入失敗並出現 403 時，先檢查第 3 步是否誤選了 Android 限制，以及第 4 步有沒有漏勾。
