@@ -21,11 +21,12 @@ class Phone {
   bool allowAuth;
   int authPrompts = 0;
   bool? popped;
+  String googleToken = 'google-token-a';
   late final account = FirebaseAccount(config,client:server.client);
   late final deps = CloudBackupDeps(
     account:account,
     remote:FirestoreCloudRemote(account,client:server.client),
-    googleIdToken:() async => 'google-token-a',
+    googleIdToken:() async => googleToken,
     googleSignOut:() async {},
     authenticate:(_) async {authPrompts++;return allowAuth;},
     deviceLabel:'Pixel 9',
@@ -167,7 +168,9 @@ void main() {
     final prefs = await tester.runAsync(SharedPreferences.getInstance);
     expect(prefs!.getStringList('favorites'),['family']);
     expect((await tester.runAsync(() => WalletStore().read()))!.map((c) => c.data),['CAFE-SECRET-0042','MALL-SECRET-0099']);
-    await tapAndSettle(tester,find.byType(BackButton));
+    // The system back gesture reports the restore too.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
     expect(phone.popped,isTrue);
   });
 
@@ -217,7 +220,7 @@ void main() {
     final meta = server.docs.entries.firstWhere((e) => e.key.endsWith('/backups/user-a')).value;
     final bRevision = meta.fields['revision'];
 
-    await open(tester,server,prefs:{cloudStateKey:aState},secure:aSecure,cards:const [cafe,mall]);
+    await open(tester,server,prefs:{cloudStateKey:aState,cloudOwnerKey:aPrefs.getString(cloudOwnerKey)!},secure:aSecure,cards:const [cafe,mall]);
     await tapAndSettle(tester,find.text('立即備份'));
     expect(find.text('雲端有較新的備份'),findsOneWidget);
     await tapAndSettle(tester,find.text('取消'));
@@ -248,5 +251,35 @@ void main() {
     await tapAndSettle(tester,find.text('立即備份'));
     expect(message(tester),'登入已失效，請重新登入。');
     expect(find.text('使用 Google 登入'),findsOneWidget);
+  });
+
+  testWidgets('another account never reuses the previous account\'s keys',(tester) async {
+    server.validGoogleTokens['google-token-b'] = (uid:'user-b',email:'b@example.com');
+    final phone = await open(tester,server,cards:const [cafe]);
+    await enable(tester);
+    server.refreshTokens.clear();
+    server.expireIdTokens();
+    await tapAndSettle(tester,find.text('立即備份'));
+    expect(find.text('使用 Google 登入'),findsOneWidget);
+
+    phone.googleToken = 'google-token-b';
+    await tapAndSettle(tester,find.text('使用 Google 登入'));
+    expect(find.textContaining('已登入：b@example.com'),findsOneWidget);
+    expect(find.text('開啟雲端備份'),findsOneWidget);
+    expect(find.text('立即備份'),findsNothing);
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    expect(prefs!.containsKey(cloudStateKey),isFalse);
+    expect(server.docs.keys.where((k) => k.contains('/backups/user-b')),isEmpty);
+  });
+
+  testWidgets('signing back in to the same account keeps cloud backup on',(tester) async {
+    await open(tester,server,cards:const [cafe]);
+    await enable(tester);
+    server.refreshTokens.clear();
+    server.expireIdTokens();
+    await tapAndSettle(tester,find.text('立即備份'));
+    await tapAndSettle(tester,find.text('使用 Google 登入'));
+    await tapAndSettle(tester,find.text('立即備份'));
+    expect(message(tester),'已備份到雲端。');
   });
 }

@@ -18,6 +18,9 @@ import 'hub_language.dart';
 import 'hub_ui.dart';
 import 'wallet_data.dart';
 
+/// The Firebase user the saved cloud state (cloud_backup_state_v1) belongs to.
+const cloudOwnerKey = 'cloud_backup_owner_v1';
+
 /// Shown in settings only when the build has Firebase keys and the feature is
 /// released for this build profile.
 bool get cloudBackupVisible => CloudConfig.fromEnvironment.configured && (!storeBuild || cloudBackupReleased);
@@ -108,9 +111,19 @@ class _CloudBackupPageState extends State<CloudBackupPage> {
     await _refresh();
   }
 
+  /// Records which account this device's cloud state belongs to.
+  Future<void> _claim() async {
+    final user = await d.account.currentUser();
+    if (user != null && !await _prefs.setString(cloudOwnerKey,user.uid)) throw StateError('cloud owner');
+  }
+
   Future<void> _refresh() async {
     try {
       final user = await d.account.currentUser();
+      // Another account signed in: never reuse the previous account's keys.
+      if (user != null && _service.enabled && _prefs.getString(cloudOwnerKey) != user.uid) {
+        await _service.forget();
+      }
       RemoteBackup? remote;
       if (user != null) remote = await d.remote.fetch();
       if (!mounted) return;
@@ -178,6 +191,7 @@ class _CloudBackupPageState extends State<CloudBackupPage> {
     await _run(() async {
       try {
         final code = await _service.enable(password);
+        await _claim();
         await _showRecoveryCode(code);
       } on CloudBackupConflict {
         _show(bi('這個帳號已經有雲端備份，請先還原。','This account already has a cloud backup. Restore it first.'));
@@ -234,6 +248,7 @@ class _CloudBackupPageState extends State<CloudBackupPage> {
       if (!mounted || !await _confirmRestore(download)) return;
       await restoreAppBackup(_prefs,d.wallet,download.backup);
       await _service.accept(download);
+      await _claim();
       _restored = true;
       _show(bi('已從雲端還原。','Restored from the cloud.'));
       if (secret.code != null && mounted) {
@@ -255,6 +270,7 @@ class _CloudBackupPageState extends State<CloudBackupPage> {
       if (download == null) return;
       // The user keeps this device's data; the next upload replaces the cloud copy.
       await _service.accept(download);
+      await _claim();
       _show(bi('已解鎖，之後的備份會使用這台裝置的資料。','Unlocked. Later backups use this device’s data.'));
       await _refresh();
     },reason:bi('驗證後解鎖雲端備份','Authenticate to unlock the cloud backup'));
@@ -404,12 +420,18 @@ class _CloudBackupPageState extends State<CloudBackupPage> {
     ],
   };
 
+  void _close() {
+    if (!_busy) Navigator.pop(context,_restored);
+  }
+
+  // The system back gesture would pop with null; route every way out through
+  // [_close] so the home page always learns about a restore.
   @override Widget build(BuildContext context) => PopScope(
-    canPop:!_busy,
-    onPopInvokedWithResult:(didPop,_) {},
+    canPop:false,
+    onPopInvokedWithResult:(didPop,_) {if (!didPop) _close();},
     child:Scaffold(
       appBar:AppBar(title:Text(bi('雲端備份','Cloud backup')),
-        leading:BackButton(onPressed:_busy ? null : () => Navigator.pop(context,_restored))),
+        leading:BackButton(onPressed:_busy ? null : _close)),
       body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
         HubHero(title:bi('雲端備份','Cloud backup'),
           subtitle:bi('端對端加密 · 換手機時還原','End-to-end encrypted · restore on a new phone'),icon:Icons.cloud_outlined),
