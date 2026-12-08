@@ -81,7 +81,6 @@ class _HelpCenterState extends State<HelpCenter>{
   @override Widget build(BuildContext context){
     final value=query.trim().toLowerCase();
     final topics=helpTopics.where((topic){
-      if(storeBuild&&topic.id=='feedback')return false;
       if(storeBuild&&!storeTestBuild&&(topic.id=='pro'||topic.id=='pro-tags'))return false;
       return value.isEmpty||[topic.title,topic.body,topic.zh,topic.en].any((s)=>s.toLowerCase().contains(value));
     }).toList();
@@ -129,10 +128,8 @@ class PrivacyPage extends StatelessWidget {
     HubPanel(child:Text(bi('收藏、自訂入口、群組、使用統計、提醒與設定儲存在裝置上。錢包使用裝置安全儲存及系統驗證。相機與圖片辨識在裝置上執行，選取的圖片及條碼不會由本 App 上傳。加密備份由你選擇存放位置。','Favorites, custom entries, groups, usage statistics, reminders and settings are stored on your device. The wallet uses secure storage and device authentication. Camera and image scanning run on-device, and the app does not upload selected images or barcodes. You choose where encrypted backups are saved.'))),
     HubSection(bi('網路連線','Network access')),
     HubPanel(child:Text(bi('App 連線取得商家目錄。開啟商家連結後，相關服務由商家或第三方營運，適用其條款與隱私權政策。','The app uses the network to update its merchant directory. Merchant links open services operated by merchants or third parties under their own terms and privacy policies.'))),
-    if(!storeBuild)...[
-      HubSection(bi('問題回報','Feedback')),
-      HubPanel(child:Text(bi('經你同意後，回報內容、類型、商家名稱、App 版本及平台會傳送至私人回報服務供維護。連線服務商可能留存 IP 位址與安全紀錄。請勿在回報中提供個資。','With your consent, report text, category, merchant name, app version and platform are sent to a private feedback service for maintenance. Service providers may retain IP addresses and security logs. Keep personal data out of reports.'))),
-    ],
+    HubSection(bi('問題回報','Feedback')),
+    HubPanel(child:Text(bi('經你同意後，回報內容、類型、商家名稱、App 版本及平台會傳送至私人回報服務供維護。連線服務商可能留存 IP 位址與安全紀錄。請勿在回報中提供個資。','With your consent, report text, category, merchant name, app version and platform are sent to a private feedback service for maintenance. Service providers may retain IP addresses and security logs. Keep personal data out of reports.'))),
     HubSection(bi('使用說明','Usage terms')),
     HubPanel(child:Text(bi('Membership Hub 是獨立的會員管理工具。請僅儲存自己合法持有、商家允許重複使用的靜態會員碼。入口、會員資格及條碼接受方式由商家管理。可在各功能頁刪除本機資料。','Membership Hub is an independent membership organizer. Store only static membership codes that you lawfully hold and that the merchant permits you to reuse. Merchants control access, membership and barcode acceptance. Delete local data from the relevant feature pages.'))),
   ])));
