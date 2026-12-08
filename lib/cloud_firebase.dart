@@ -59,6 +59,9 @@ class FirebaseAccount {
 
   String? _idToken;
   DateTime? _expires;
+  // Bumped by every sign-in and sign-out. A token request that started under
+  // an older session must not write its result back.
+  int _generation = 0;
 
   Future<http.Response> _post(Uri uri,{Map<String,String>? headers,Object? body}) async {
     try {
@@ -102,6 +105,7 @@ class FirebaseAccount {
 
   /// Exchanges a Google ID token for a Firebase session.
   Future<CloudUser> signInWithGoogle(String googleIdToken) async {
+    final generation = ++_generation;
     final res = await _post(
       Uri.https('identitytoolkit.googleapis.com','/v1/accounts:signInWithIdp',{'key':config.apiKey}),
       headers:{'Content-Type':'application/json'},
@@ -118,6 +122,8 @@ class FirebaseAccount {
       throw const CloudUnavailable('sign in response');
     }
     final email = j['email'] is String ? j['email'] as String : null;
+    // Signed out, or signed in again, while this request was running.
+    if (generation != _generation) throw const CloudSignInRequired();
     await _save(uid,refresh,email);
     _remember(idToken,j['expiresIn']);
     return (uid:uid,email:email);
@@ -127,6 +133,7 @@ class FirebaseAccount {
   Future<String> idToken({bool forceRefresh = false}) async {
     final token = _idToken, expires = _expires;
     if (!forceRefresh && token != null && expires != null && _clock().isBefore(expires)) return token;
+    final generation = _generation;
     final raw = await _storage.read(key:sessionKey);
     if (raw == null) throw const CloudSignInRequired();
     final session = jsonDecode(raw) as Map;
@@ -135,6 +142,8 @@ class FirebaseAccount {
       headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:{'grant_type':'refresh_token','refresh_token':session['refresh'] as String},
     );
+    // The session changed while the request ran: leave the new one alone.
+    if (!await _current(generation,raw)) throw const CloudSignInRequired();
     if (res.statusCode == 400 || res.statusCode == 401 || res.statusCode == 403) {
       // Revoked, disabled or deleted account.
       await signOut();
@@ -144,13 +153,20 @@ class FirebaseAccount {
     final j = _json(res);
     final idToken = j['id_token'], refresh = j['refresh_token'], uid = j['user_id'];
     if (idToken is! String || refresh is! String || uid != session['uid']) throw const CloudUnavailable('token response');
+    if (!await _current(generation,raw)) throw const CloudSignInRequired();
     await _save(uid as String,refresh,session['email'] as String?);
     _remember(idToken,j['expires_in']);
     return idToken;
   }
 
+  /// Whether the stored session is still the one a request started from.
+  /// Another FirebaseAccount on the same storage may have replaced it too.
+  Future<bool> _current(int generation,String raw) async =>
+    generation == _generation && await _storage.read(key:sessionKey) == raw;
+
   /// Forgets the session on this device only.
   Future<void> signOut() async {
+    _generation++;
     _idToken = null;
     _expires = null;
     await _storage.delete(key:sessionKey);

@@ -22,6 +22,10 @@ class FakeFirebaseServer {
   /// committing between this device's read and write.
   void Function()? beforeNextCommit;
 
+  /// Awaited before a request is answered, to hold a reply back while the
+  /// test does something else.
+  Future<void> Function(http.Request request)? hold;
+
   /// Expire every ID token, as after an hour.
   void expireIdTokens() => idTokens.clear();
 
@@ -41,6 +45,7 @@ class FakeFirebaseServer {
 
   late final client = MockClient((request) async {
     requests.add(request);
+    await hold?.call(request);
     final url = request.url;
     if (url.host == 'identitytoolkit.googleapis.com' || url.host == 'securetoken.googleapis.com') {
       if (url.queryParameters['key'] != apiKey) return _error(400,'API_KEY_INVALID');

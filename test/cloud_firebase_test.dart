@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -74,6 +75,46 @@ void main() {
       server.refreshTokens.clear();
       await expectLater(s.account.idToken(forceRefresh:true),throwsA(isA<CloudSignInRequired>()));
       expect(await s.account.currentUser(),isNull);
+    });
+
+    test('a renewal that returns after sign-out does not sign back in',() async {
+      final s = await signedIn(server);
+      final reply = Completer<void>();
+      server.hold = (r) async {if (r.url.host == 'securetoken.googleapis.com') await reply.future;};
+      final renewal = s.account.idToken(forceRefresh:true);
+      await pumpEventQueue();
+      await s.account.signOut();
+      reply.complete();
+      await expectLater(renewal,throwsA(isA<CloudSignInRequired>()));
+      expect(await s.account.currentUser(),isNull);
+      await expectLater(s.account.idToken(),throwsA(isA<CloudSignInRequired>()));
+    });
+
+    test('a renewal that returns after switching accounts keeps the new account',() async {
+      final s = await signedIn(server);
+      final reply = Completer<void>();
+      server.hold = (r) async {if (r.url.host == 'securetoken.googleapis.com') await reply.future;};
+      final renewal = s.account.idToken(forceRefresh:true);
+      await pumpEventQueue();
+      await s.account.signOut();
+      await s.account.signInWithGoogle('google-token-b');
+      server.refreshTokens.clear(); // A stale rejection must not sign user b out either.
+      reply.complete();
+      await expectLater(renewal,throwsA(isA<CloudSignInRequired>()));
+      expect(await s.account.currentUser(),(uid:'user-b',email:'b@example.com'));
+    });
+
+    test('a sign-in that returns after sign-out is dropped',() async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final account = FirebaseAccount(config,client:server.client);
+      final reply = Completer<void>();
+      server.hold = (r) async => reply.future;
+      final signIn = account.signInWithGoogle('google-token-a');
+      await pumpEventQueue();
+      await account.signOut();
+      reply.complete();
+      await expectLater(signIn,throwsA(isA<CloudSignInRequired>()));
+      expect(await account.currentUser(),isNull);
     });
 
     test('deleting the account ends the session',() async {
