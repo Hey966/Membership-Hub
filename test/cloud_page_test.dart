@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:membership_hub/build_profile.dart';
 import 'package:membership_hub/cloud_backup.dart';
 import 'package:membership_hub/cloud_firebase.dart';
 import 'package:membership_hub/cloud_page.dart';
@@ -35,7 +36,8 @@ class Phone {
 
 /// Each phone has its own preferences and secure storage.
 Future<Phone> open(WidgetTester tester,FakeFirebaseServer server,
-    {Map<String,Object> prefs = const {},Map<String,String> secure = const {},List<WalletCard> cards = const []}) async {
+    {Map<String,Object> prefs = const {},Map<String,String> secure = const {},List<WalletCard> cards = const [],
+    bool preview = false}) async {
   SharedPreferences.setMockInitialValues(prefs);
   FlutterSecureStorage.setMockInitialValues({...secure,if (cards.isNotEmpty) WalletStore.key:encodeWallet(cards)});
   tester.view.physicalSize = const Size(1080,2400);
@@ -44,7 +46,7 @@ Future<Phone> open(WidgetTester tester,FakeFirebaseServer server,
   final phone = Phone(server);
   await tester.pumpWidget(MaterialApp(key:UniqueKey(),home:Builder(builder:(context) => Scaffold(body:Center(child:FilledButton(
     onPressed:() async {
-      phone.popped = await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_) => CloudBackupPage(deps:phone.deps)));
+      phone.popped = await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_) => CloudBackupPage(deps:phone.deps,preview:preview)));
     },
     child:const Text('open')))))));
   await tester.tap(find.text('open'));
@@ -103,6 +105,26 @@ void main() {
 
   test('hidden in this build: no Firebase keys and not released for the store',() {
     expect(cloudBackupVisible,isFalse);
+    expect(cloudBackupPreview,isFalse);
+  });
+
+  test('store builds show cloud backup only when released or in internal testing',() {
+    bool shown({bool configured = true,bool store = true,bool released = false,bool preview = false}) =>
+      cloudBackupShown(configured:configured,store:store,released:released,preview:preview);
+    expect(shown(),isFalse);
+    expect(shown(preview:true),isTrue);
+    expect(shown(released:true),isTrue);
+    expect(shown(store:false),isTrue);
+    expect(shown(configured:false,preview:true),isFalse);
+    expect(shown(configured:false,released:true),isFalse);
+  });
+
+  testWidgets('internal testing builds mark cloud backup as a test feature',(tester) async {
+    await open(tester,server,preview:true);
+    expect(find.byKey(const ValueKey('cloud-preview')),findsOneWidget);
+    expect(find.text('測試中的功能'),findsOneWidget);
+    await open(tester,server);
+    expect(find.byKey(const ValueKey('cloud-preview')),findsNothing);
   });
 
   testWidgets('sign in, turn on with a recovery code, then back up',(tester) async {

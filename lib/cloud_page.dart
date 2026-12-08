@@ -22,8 +22,13 @@ import 'wallet_data.dart';
 const cloudOwnerKey = 'cloud_backup_owner_v1';
 
 /// Shown in settings only when the build has Firebase keys and the feature is
-/// released for this build profile.
-bool get cloudBackupVisible => CloudConfig.fromEnvironment.configuredFor(ios:Platform.isIOS) && (!storeBuild || cloudBackupReleased);
+/// released for this build profile or this is an internal testing build.
+bool get cloudBackupVisible => cloudBackupShown(
+  configured:CloudConfig.fromEnvironment.configuredFor(ios:Platform.isIOS),
+  store:storeBuild,released:cloudBackupReleased,preview:cloudBackupPreview);
+
+bool cloudBackupShown({required bool configured,required bool store,required bool released,required bool preview}) =>
+  configured && (!store || released || preview);
 
 class CloudBackupDeps {
   CloudBackupDeps({required this.account,required this.remote,required this.googleIdToken,
@@ -72,8 +77,10 @@ Future<String> requestGoogleIdToken(CloudConfig config) async {
 }
 
 class CloudBackupPage extends StatefulWidget {
-  const CloudBackupPage({super.key,required this.deps});
+  CloudBackupPage({super.key,required this.deps,bool? preview}) : preview = preview ?? cloudBackupPreview && !cloudBackupReleased;
   final CloudBackupDeps deps;
+  /// Marks the page as a test feature in internal testing builds.
+  final bool preview;
   @override State<CloudBackupPage> createState() => _CloudBackupPageState();
 }
 
@@ -438,6 +445,11 @@ class _CloudBackupPageState extends State<CloudBackupPage> {
         HubHero(title:bi('雲端備份','Cloud backup'),
           subtitle:bi('端對端加密 · 換手機時還原','End-to-end encrypted · restore on a new phone'),icon:Icons.cloud_outlined),
         const SizedBox(height:12),
+        if (widget.preview) Card(key:const ValueKey('cloud-preview'),child:ListTile(
+          leading:const Icon(Icons.science_outlined),
+          title:Text(bi('測試中的功能','Feature in testing')),
+          subtitle:Text(bi('雲端備份目前只在內部測試版提供。請同時保留手機上的資料與匯出的加密備份。',
+            'Cloud backup is only in internal testing builds for now. Keep your on-device data and an exported encrypted backup too.')))),
         if (_busy && _prompts == 0) const LinearProgressIndicator(),
         if (_message.isNotEmpty) Padding(padding:const EdgeInsets.symmetric(vertical:8),
           child:Text(_message,key:const ValueKey('cloud-message'))),

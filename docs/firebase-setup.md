@@ -45,4 +45,6 @@ iOS 另需 `GOOGLE_IOS_CLIENT_ID`，而且要**同時**用在兩個地方：
 - 只設了 API 金鑰或 Web 用戶端 ID 其中一個、格式不對（API 金鑰應為 `AIza` 開頭 39 字元；用戶端 ID 為 `數字-英數.apps.googleusercontent.com`），或 iOS 用戶端 ID 誤填成 Web 用戶端 ID：建置失敗，記錄只顯示變數名稱。
 - 沒有 `GOOGLE_IOS_CLIENT_ID`：Android 可用，iOS 隱藏雲端備份。
 
-目前所有建置都是商店版，`cloudBackupReleased` 為 false，所以設定好變數後畫面上仍看不到雲端備份；要讓測試版顯示，需另外決定開放方式。
+目前所有建置都是商店版，`cloudBackupReleased` 為 false，一般建置設定好變數後仍看不到雲端備份。
+
+**內部測試版會顯示：** 在 `main` 手動執行 Build store releases，同時勾選 Play 簽署與「internal testing only」時，Android 建置會帶 `--dart-define=CLOUD_BACKUP_PREVIEW=true`（記錄會出現警告），設定頁顯示雲端備份，頁面上方標示「測試中的功能」。這個 AAB 只能上傳到 Play 內部測試軌，不可推廣到審查或正式版；正式送審要不勾「internal testing only」重新建置，因為同一個建置號只能上傳一次，Play 也會擋下重複的版本。iOS 建置不會開啟。

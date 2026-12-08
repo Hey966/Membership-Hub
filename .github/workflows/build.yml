@@ -80,10 +80,18 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test
       - name: Build and inspect the Android App Bundle
+        env:
+          # Only the Play internal testing bundle (main, Play signing and
+          # "internal testing only") shows cloud backup.
+          CLOUD_BACKUP_PREVIEW: ${{ inputs.build_play_submission && inputs.internal_testing_only && 'true' || 'false' }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/membership_store"
+          if [[ "$CLOUD_BACKUP_PREVIEW" == true ]]; then
+            echo "::warning::Cloud backup is visible in this internal testing build. Do not promote it to review or production."
+          fi
           flutter build appbundle --release \
+            --dart-define=CLOUD_BACKUP_PREVIEW="$CLOUD_BACKUP_PREVIEW" \
             --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" \
             --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL" \
             --dart-define=SUPPORT_URL="$SUPPORT_URL" \
