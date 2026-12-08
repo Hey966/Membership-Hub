@@ -646,9 +646,7 @@ class _HubHomeState extends State<HubHome> with WidgetsBindingObserver {
       settingsRow(Icons.system_update,storeBuild?bi('應用程式更新','App updates'):t('檢查 APP 更新'),storeBuild?bi('請至應用程式商店更新。','Update through your app store.'):checkingUpdate?t('檢查中'):(english?'Current v$installedVersion':'目前 v$installedVersion'),onTap:storeBuild||checkingUpdate?null:()=>checkUpdate()),
       Divider(),settingsRow(Icons.help_outline,t('功能說明'),bi('各項操作教學、限制與常見問題','Instructions, limitations and troubleshooting'),onTap:()=>showHelp()),
       Divider(),settingsRow(Icons.history,t('版本更新紀錄'),t('查看各版本修正內容與方法'),onTap:showHistory),
-      if(!storeBuild)...[
-        Divider(),settingsRow(Icons.feedback_outlined,t('問題回報'),bi('回報使用問題或提供建議','Report a problem or suggest an improvement'),onTap:showFeedback),
-      ],
+      Divider(),settingsRow(Icons.feedback_outlined,t('問題回報'),bi('回報使用問題或提供建議','Report a problem or suggest an improvement'),onTap:showFeedback),
       if(supportUrl!=null)...[
         Divider(),settingsRow(Icons.support_agent,bi('使用支援','Support'),bi('取得聯絡與支援資訊','Contact and support information'),onTap:()=>openUrl(supportUrl!)),
       ],

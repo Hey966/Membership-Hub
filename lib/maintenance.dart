@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'hub_ui.dart';
 import 'hub_language.dart';
 import 'help_center.dart';
-import 'build_profile.dart';
 class HistoryPage extends StatelessWidget {
   final String version;
   const HistoryPage({super.key,required this.version});
@@ -32,14 +31,14 @@ class FeedbackPage extends StatefulWidget {
   @override State<FeedbackPage> createState()=>_FeedbackPageState();
 }
 class _FeedbackPageState extends State<FeedbackPage> {
-  static const endpoint=String.fromEnvironment('FEEDBACK_ENDPOINT');
+  static const endpoint=String.fromEnvironment('FEEDBACK_ENDPOINT',defaultValue:'https://membership-hub-feedback.netlify.app/api/feedback');
   final merchant=TextEditingController(),description=TextEditingController();
   final form=GlobalKey<FormState>();
   String category='會員跳轉錯誤';
   bool sending=false,consent=false;
   @override void dispose(){merchant.dispose();description.dispose();super.dispose();}
   Future<void> send() async {
-    if(storeBuild||sending||!consent||!form.currentState!.validate())return;
+    if(sending||!consent||!form.currentState!.validate())return;
     final uri=Uri.tryParse(endpoint);
     if(uri==null||uri.scheme!='https'||uri.host!='membership-hub-feedback.netlify.app'||uri.path!='/api/feedback'||uri.userInfo.isNotEmpty||uri.hasPort||uri.hasQuery||uri.hasFragment)return;
     setState(()=>sending=true);
@@ -64,7 +63,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(t('問題回報')),actions:[helpAction(context,'feedback')]),body:Form(key:form,child:ListView(padding:EdgeInsets.all(20),children:[
     HubHero(title:t('協助我們改善'),subtitle:t('免登入回報 · APP v')+widget.version,icon:Icons.feedback_outlined),
     HubSection(t('問題資料'),subtitle:t('請描述發生情況與商家名稱。')),
-    if(storeBuild||endpoint.isEmpty)Card(child:Padding(padding:EdgeInsets.all(12),child:Text(t('私人回報後端尚未啟用，目前無法送出。')))),
+    if(endpoint.isEmpty)Card(child:Padding(padding:EdgeInsets.all(12),child:Text(t('私人回報後端尚未啟用，目前無法送出。')))),
     DropdownButtonFormField<String>(value:category,decoration:InputDecoration(labelText:t('問題類型')),items:['會員跳轉錯誤','商家資料錯誤','權限問題','介面問題','功能建議','其他'].map((v)=>DropdownMenuItem(value:v,child:Text(t(v)))).toList(),onChanged:sending?null:(v)=>setState(()=>category=v!)),
     SizedBox(height:12),
     TextFormField(controller:merchant,maxLength:100,enabled:!sending,decoration:InputDecoration(labelText:t('商家名稱（選填）'))),
@@ -73,6 +72,6 @@ class _FeedbackPageState extends State<FeedbackPage> {
     HubSection(t('傳送與隱私')),
     HubPanel(padding:EdgeInsets.zero,child:CheckboxListTile(value:consent,onChanged:sending?null:(v)=>setState(()=>consent=v??false),title:Text(t('同意將上述文字、APP版本及平台傳至私人回報庫。不填寫帳密、電話、會員條碼或個資。')))),
     SizedBox(height:16),
-    FilledButton(onPressed:storeBuild||sending||!consent||endpoint.isEmpty?null:send,child:Text(sending?t('送出中…'):t('送出問題回報')))
+    FilledButton(onPressed:sending||!consent||endpoint.isEmpty?null:send,child:Text(sending?t('送出中…'):t('送出問題回報')))
   ])));
 }
