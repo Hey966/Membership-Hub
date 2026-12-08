@@ -23,6 +23,12 @@ Future<void> syncNativeLanguage({bool resync=false}) async {
   }catch(_){/* Language preference still works if native integration is unavailable. */}
 }
 
+/// Keeps a date or time on one line: a narrow row then moves it to the next
+/// line whole instead of splitting "上午" from "9:00". Chinese text may break
+/// between any two characters, so a no-break space alone is not enough; a word
+/// joiner (U+2060) goes between every character.
+String keepTogether(String value)=>value.replaceAll(' ','\u00a0').split('').join('\u2060');
+
 class ReminderPage extends StatefulWidget {
   const ReminderPage({super.key});
   @override State<ReminderPage> createState()=>_ReminderPageState();
@@ -115,7 +121,7 @@ class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver
           final value=await showTimePicker(context:ctx,initialTime:clock());
           if(value!=null&&ctx.mounted)change(()=>minute=value.hour*60+value.minute);
         },icon:const Icon(Icons.schedule),label:Text(bi('選擇提醒時間','Choose reminder time'))),
-        Text(t('通知時間：')+dateLabel(DateTime(date.year,date.month,date.day-lead))+' '+clock().format(ctx)),
+        Text(t('通知時間：')+dateLabel(DateTime(date.year,date.month,date.day-lead))+' '+keepTogether(clock().format(ctx))),
         Text(t('請勿輸入會員條碼、電話、帳密等個資。已過通知時間的項目仍可在清單查看。'))
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('取消'))),FilledButton(onPressed:(){
@@ -166,7 +172,7 @@ class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver
       for(final row in rows)Padding(padding:EdgeInsets.only(bottom:8),child:Card(child:ListTile(
         leading:Icon(calendarDays(row.expiry,now)<0?Icons.event_busy:Icons.event_outlined),
         title:Text(row.label),
-        subtitle:Text(dateLabel(row.expiry)+' · '+(calendarDays(row.expiry,now)<0?t('已到期'):calendarDays(row.expiry,now)==0?t('今天到期'):t('剩 ')+calendarDays(row.expiry,now).toString()+t(' 天'))+t('\n提醒：')+dateLabel(row.notifyAt)+' '+TimeOfDay.fromDateTime(row.notifyAt).format(context)),
+        subtitle:Text(dateLabel(row.expiry)+' · '+(calendarDays(row.expiry,now)<0?t('已到期'):calendarDays(row.expiry,now)==0?t('今天到期'):t('剩 ')+calendarDays(row.expiry,now).toString()+t(' 天'))+t('\n提醒：')+dateLabel(row.notifyAt)+' '+keepTogether(TimeOfDay.fromDateTime(row.notifyAt).format(context))),
         isThreeLine:true,onTap:_busy?null:()=>_edit(row),trailing:IconButton(tooltip:t('刪除提醒'),onPressed:_busy?null:()=>_delete(row),icon:Icon(Icons.delete_outline))
       )))
     ])));

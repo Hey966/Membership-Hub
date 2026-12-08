@@ -2383,7 +2383,8 @@
     ],
     "note": "會員卡名稱依使用者提供的 Ocard 畫面；尚未逐一實機驗證導航。",
     "web": "https://ocard.co/W/lLD20l?m=invite_page&t=orcard_fb",
-    "source": "https://ocard.co/W/lLD20l?m=invite_page&t=orcard_fb"
+    "source": "https://ocard.co/W/lLD20l?m=invite_page&t=orcard_fb",
+    "verifiedAt": "2026-12-07"
   },
   {
     "id": "ocard-beardpapa",
@@ -3116,6 +3117,7 @@
     "iosStore": "https://apps.apple.com/tw/app/id978302973",
     "provider": "Ocard",
     "source": "https://ocard.co/W/mV8qGl?m=invite_page&t=ocard_blog",
+    "verifiedAt": "2026-12-07",
     "ocardCardNames": [
       "犇 極上/私．犇"
     ],

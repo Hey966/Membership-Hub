@@ -1,0 +1,58 @@
+// Runs against the v1.9.0 source to record what a v1.9.0 user has on the device.
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:membership_hub/app_backup.dart';
+import 'package:membership_hub/merchant.dart';
+import 'package:membership_hub/pro_data.dart';
+import 'package:membership_hub/smart_data.dart';
+import 'package:membership_hub/smart_pages.dart';
+import 'package:membership_hub/entry_tools.dart';
+import 'package:membership_hub/wallet_data.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('record v1.9.0 device data', () async {
+    final out = Directory(Platform.environment['FIXTURE_DIR']!);
+    final custom = [
+      Merchant.fromJson({'id': 'local-morning-cafe', 'name': '晨光咖啡', 'category': '飲料', 'keywords': ['晨光'], 'web': 'https://example.com/morning-cafe'}),
+      Merchant.fromJson({'id': 'local-ocard-forest', 'name': '小森烘焙', 'category': '我的 Ocard', 'provider': 'Ocard', 'androidPackage': 'com.ocard'}),
+    ];
+    final reminders = [
+      ExpiryReminder(id: '1765000000001', label: '晨光咖啡 生日券', expiry: DateTime(2027, 1, 15), lead: 3),
+      ExpiryReminder(id: '1765000000002', label: '星河百貨 點數', expiry: DateTime(2027, 3, 1), lead: 7, minuteOfDay: 20 * 60 + 30),
+    ];
+    final prefs = <String, Object>{
+      'custom': jsonEncode(custom.map((m) => m.toJson()).toList()),
+      'favorites': ['starbucks', 'local-morning-cafe', 'ocard-sensen'],
+      'counts': jsonEncode({'starbucks': 12, 'local-morning-cafe': 8, 'familymart': 3}),
+      'smart_groups_v1': jsonEncode({'starbucks': '咖啡', 'local-morning-cafe': '咖啡'}),
+      'pro_tags_v1': encodeTags({'starbucks': {'常去', '公司附近'}, 'familymart': {'常去'}}),
+      remindersKey: encodeReminders(reminders),
+      manualOrderKey: ['local-morning-cafe', 'starbucks', 'familymart'],
+      'sortMode': '自訂',
+      'gridView': true,
+      'hub_language': 'zh-TW',
+      'themeMode': 'dark',
+      'pro_preview_v1': true,
+      'pro_widget_v1': 'favorites',
+      'catalog': '[]',
+      'catalogBuild': '1.9.0',
+      'updated': '2026-12-06 09:00',
+    };
+    final cards = [
+      const WalletCard(id: '0123456789abcdef0123456789abcdef', name: '晨光咖啡 會員卡', format: 'EAN13', data: '2001234567893', color: 'teal', symbol: 'cafe'),
+      const WalletCard(id: 'fedcba9876543210fedcba9876543210', name: '星河百貨 VIP', format: 'Code128', data: 'GM-2026-0001'),
+    ];
+    SharedPreferences.setMockInitialValues(prefs);
+    final stored = await SharedPreferences.getInstance();
+    const password = 'fixture password v1.9.0';
+    final appBackup = await AppBackup.snapshot(stored, cards).encrypt(password);
+    final walletBackup = await WalletBackup.encrypt(cards, password);
+    File('${out.path}/preferences.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert(prefs) + '\n');
+    File('${out.path}/wallet_storage.txt').writeAsStringSync(encodeWallet(cards));
+    File('${out.path}/app_backup.bin').writeAsBytesSync(appBackup);
+    File('${out.path}/wallet_backup.bin').writeAsBytesSync(walletBackup);
+  });
+}

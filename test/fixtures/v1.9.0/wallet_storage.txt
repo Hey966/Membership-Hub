@@ -1,0 +1,1 @@
+[{"id":"0123456789abcdef0123456789abcdef","name":"晨光咖啡 會員卡","format":"EAN13","data":"2001234567893","color":"teal","symbol":"cafe"},{"id":"fedcba9876543210fedcba9876543210","name":"星河百貨 VIP","format":"Code128","data":"GM-2026-0001"}]

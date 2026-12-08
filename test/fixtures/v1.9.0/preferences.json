@@ -1,0 +1,26 @@
+{
+  "custom": "[{\"id\":\"local-morning-cafe\",\"name\":\"晨光咖啡\",\"category\":\"飲料\",\"keywords\":[\"晨光\"],\"ocardCardNames\":[],\"androidPackage\":\"\",\"iosLink\":\"\",\"line\":\"\",\"web\":\"https://example.com/morning-cafe\",\"source\":\"\",\"verifiedAt\":\"\",\"lineSource\":\"\",\"iosStore\":\"\",\"provider\":\"\",\"note\":\"\"},{\"id\":\"local-ocard-forest\",\"name\":\"小森烘焙\",\"category\":\"我的 Ocard\",\"keywords\":[],\"ocardCardNames\":[],\"androidPackage\":\"com.ocard\",\"iosLink\":\"\",\"line\":\"\",\"web\":\"\",\"source\":\"\",\"verifiedAt\":\"\",\"lineSource\":\"\",\"iosStore\":\"\",\"provider\":\"Ocard\",\"note\":\"\"}]",
+  "favorites": [
+    "starbucks",
+    "local-morning-cafe",
+    "ocard-sensen"
+  ],
+  "counts": "{\"starbucks\":12,\"local-morning-cafe\":8,\"familymart\":3}",
+  "smart_groups_v1": "{\"starbucks\":\"咖啡\",\"local-morning-cafe\":\"咖啡\"}",
+  "pro_tags_v1": "{\"starbucks\":[\"公司附近\",\"常去\"],\"familymart\":[\"常去\"]}",
+  "expiry_reminders_v1": "[{\"id\":\"1765000000001\",\"label\":\"晨光咖啡 生日券\",\"expiry\":\"2027-01-15\",\"lead\":3},{\"id\":\"1765000000002\",\"label\":\"星河百貨 點數\",\"expiry\":\"2027-03-01\",\"lead\":7,\"minute\":1230}]",
+  "manual_merchant_order_v1": [
+    "local-morning-cafe",
+    "starbucks",
+    "familymart"
+  ],
+  "sortMode": "自訂",
+  "gridView": true,
+  "hub_language": "zh-TW",
+  "themeMode": "dark",
+  "pro_preview_v1": true,
+  "pro_widget_v1": "favorites",
+  "catalog": "[]",
+  "catalogBuild": "1.9.0",
+  "updated": "2026-12-06 09:00"
+}
