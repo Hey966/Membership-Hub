@@ -5,3 +5,6 @@
 *.jks
 *.keystore
 .env
+
+/backend/firebase/node_modules/
+/backend/firebase/*.log

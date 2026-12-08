@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// Membership Hub cloud backup (phase 1). Each signed-in user owns one
+// encrypted backup: backups/{uid} (metadata) and backups/{uid}/chunks/{0..4}
+// (ciphertext). The server never sees plaintext. Client code:
+// lib/cloud_firebase.dart. Paste into Firebase console → Firestore → Rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /backups/{uid} {
+      allow read, delete: if owner(uid);
+
+      // Revisions only move forward by one, so an outdated device cannot
+      // replace a newer backup without reading it first.
+      allow create: if owner(uid) && validMeta()
+        && request.resource.data.revision > 0;
+      allow update: if owner(uid) && validMeta()
+        && request.resource.data.revision == resource.data.revision + 1;
+
+      function validMeta() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['revision', 'chunks', 'size', 'deviceLabel', 'updatedAt'])
+          && d.keys().hasAll(['revision', 'chunks', 'size', 'deviceLabel', 'updatedAt'])
+          && d.revision is int
+          && d.chunks is int && d.chunks >= 1 && d.chunks <= 5
+          && d.size is int && d.size >= 1 && d.size <= 4194304
+          && d.deviceLabel is string && d.deviceLabel.size() <= 80
+          && d.updatedAt == request.time;
+      }
+
+      match /chunks/{index} {
+        allow read, delete: if owner(uid);
+        // Each chunk carries the revision of the metadata written in the same
+        // commit, so a reader can detect a torn or mixed copy.
+        allow create, update: if owner(uid)
+          && index in ['0', '1', '2', '3', '4']
+          && request.resource.data.keys().hasOnly(['revision', 'data'])
+          && request.resource.data.keys().hasAll(['revision', 'data'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 900000
+          && request.resource.data.revision
+             == getAfter(/databases/$(database)/documents/backups/$(uid)).data.revision;
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
