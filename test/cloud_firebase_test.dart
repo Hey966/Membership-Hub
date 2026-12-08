@@ -40,6 +40,21 @@ void main() {
     expect(config.configured,isTrue);
   });
 
+  test('iOS also needs a well-formed iOS client ID',() {
+    expect(config.configuredFor(ios:false),isTrue);
+    expect(config.configuredFor(ios:true),isFalse);
+    CloudConfig ios(String id) => CloudConfig(projectId:'p',apiKey:'k',googleServerClientId:'w',googleIosClientId:id);
+    expect(ios('123456789-abc123def.apps.googleusercontent.com').configuredFor(ios:true),isTrue);
+    for (final bad in ['123456789-ABC.apps.googleusercontent.com','abc.apps.googleusercontent.com',
+        'com.googleusercontent.apps.123456789-abc',' 123456789-abc.apps.googleusercontent.com']) {
+      expect(ios(bad).configuredFor(ios:true),isFalse,reason:bad);
+    }
+    const missing = CloudConfig(projectId:'p',apiKey:'',googleServerClientId:'w',
+      googleIosClientId:'123456789-abc.apps.googleusercontent.com');
+    expect(missing.configuredFor(ios:true),isFalse);
+    expect(CloudConfig.fromEnvironment.googleIosClientId,isEmpty);
+  });
+
   group('account',() {
     test('Google sign-in keeps only the refresh token, in secure storage',() async {
       final s = await signedIn(server);

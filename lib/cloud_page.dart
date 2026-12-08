@@ -23,7 +23,7 @@ const cloudOwnerKey = 'cloud_backup_owner_v1';
 
 /// Shown in settings only when the build has Firebase keys and the feature is
 /// released for this build profile.
-bool get cloudBackupVisible => CloudConfig.fromEnvironment.configured && (!storeBuild || cloudBackupReleased);
+bool get cloudBackupVisible => CloudConfig.fromEnvironment.configuredFor(ios:Platform.isIOS) && (!storeBuild || cloudBackupReleased);
 
 class CloudBackupDeps {
   CloudBackupDeps({required this.account,required this.remote,required this.googleIdToken,
@@ -57,7 +57,9 @@ bool _googleReady = false;
 Future<String> requestGoogleIdToken(CloudConfig config) async {
   final google = GoogleSignIn.instance;
   if (!_googleReady) {
-    await google.initialize(serverClientId:config.googleServerClientId);
+    await google.initialize(
+      clientId:Platform.isIOS ? config.googleIosClientId : null,
+      serverClientId:config.googleServerClientId);
     _googleReady = true;
   }
   try {

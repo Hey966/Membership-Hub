@@ -86,6 +86,18 @@ with info.open('rb') as f: plist=plistlib.load(f)
 plist['CFBundleDisplayName']='Membership Hub'
 plist['NSFaceIDUsageDescription']='使用 Face ID 或裝置密碼解鎖本機會員錢包。'
 plist['NSCameraUsageDescription']='掃描靜態會員條碼。 Scan static membership barcodes.'
+# Google Sign-In for cloud backup returns to the app through the reversed iOS
+# client ID. The same value is passed to Dart with
+# --dart-define=GOOGLE_IOS_CLIENT_ID; without it iOS hides cloud backup.
+import os, re
+ios_client=os.environ.get('GOOGLE_IOS_CLIENT_ID','').strip()
+if ios_client:
+    suffix='.apps.googleusercontent.com'
+    if not re.fullmatch(r'[0-9]+-[a-z0-9]+'+re.escape(suffix),ios_client):
+        sys.exit('GOOGLE_IOS_CLIENT_ID must look like 123-abc.apps.googleusercontent.com')
+    plist['GIDClientID']=ios_client
+    plist['CFBundleURLTypes']=[{'CFBundleTypeRole':'Editor',
+        'CFBundleURLSchemes':['com.googleusercontent.apps.'+ios_client[:-len(suffix)]]}]
 with info.open('wb') as f: plistlib.dump(plist,f)
 # Keychain sharing entitlement for signed iOS builds; unsigned CI remains unchanged.
 entitlements=target/'ios/Runner/Wallet.entitlements'
