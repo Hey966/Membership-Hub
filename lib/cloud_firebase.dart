@@ -18,16 +18,27 @@ import 'wallet_data.dart' show WalletStore;
 /// web client ID are passed with --dart-define when the Android app is
 /// registered. Without them the cloud backup stays unavailable.
 class CloudConfig {
-  const CloudConfig({required this.projectId,required this.apiKey,required this.googleServerClientId});
+  const CloudConfig({required this.projectId,required this.apiKey,required this.googleServerClientId,
+    this.googleIosClientId = ''});
   final String projectId,apiKey,googleServerClientId;
+  /// The iOS OAuth client. tools/prepare.sh writes its URL scheme into
+  /// Info.plist from the same GOOGLE_IOS_CLIENT_ID value.
+  final String googleIosClientId;
 
   static const fromEnvironment = CloudConfig(
     projectId:String.fromEnvironment('FIREBASE_PROJECT_ID',defaultValue:'membership-hub-f2062'),
     apiKey:String.fromEnvironment('FIREBASE_API_KEY'),
     googleServerClientId:String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
+    googleIosClientId:String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
   );
 
+  static final _googleClient = RegExp(r'^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$');
+
   bool get configured => projectId.isNotEmpty && apiKey.isNotEmpty && googleServerClientId.isNotEmpty;
+
+  /// Google Sign-In on iOS stops the app when the client ID or its URL scheme
+  /// is missing, so iOS needs a well-formed iOS client as well.
+  bool configuredFor({required bool ios}) => configured && (!ios || _googleClient.hasMatch(googleIosClientId));
 }
 
 /// The signed-in account is gone or the sign-in was refused: sign in again.
