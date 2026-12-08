@@ -34,26 +34,50 @@ void useScreen(WidgetTester tester, double scale, Brightness brightness) {
 }
 
 /// The visible part of the screen meets the guidelines.
-Future<void> check(WidgetTester tester, String where) async {
+Future<void> check(WidgetTester tester, String where, double scale) async {
   expect(tester.takeException(), isNull, reason: where);
-  for (final guideline in [labeledTapTargetGuideline, androidTapTargetGuideline, textContrastGuideline]) {
+  for (final guideline in [labeledTapTargetGuideline, androidTapTargetGuideline]) {
     await expectLater(tester, meetsGuideline(guideline), reason: where);
   }
+  final contrast = await textContrastGuideline.evaluate(tester);
+  if (!contrast.passed && !onlyCutOff(contrast.reason!, scale)) fail('$where: ${contrast.reason}');
 }
 
-/// Checks a screen from top to bottom.
-Future<void> scan(WidgetTester tester, String where) async {
-  for (var i = 0; i < 30; i++) {
-    await check(tester, '$where, screen ${i + 1}');
-    final scrollable = find.byType(Scrollable).hitTestable();
-    if (scrollable.evaluate().isEmpty) return;
-    final position = tester.state<ScrollableState>(scrollable.first).position;
-    if (position.axis != Axis.vertical) return;
-    final before = position.pixels;
-    await tester.drag(scrollable.first, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    if (position.pixels == before) return;
+/// Text cut in half by the edge of a scrolling list is measured against
+/// whatever covers it, so its contrast is meaningless. Text counts as cut off
+/// when less than one full line of it is on screen.
+bool onlyCutOff(String reason, double scale) {
+  final failures = RegExp(r'Rect\.fromLTRB\([-\d.]+, ([-\d.]+), [-\d.]+, ([-\d.]+)\)[\s\S]*?font size of (\d+(?:\.\d+)?)')
+    .allMatches(reason).toList();
+  return failures.isNotEmpty && failures.every((m) =>
+    double.parse(m[2]!) - double.parse(m[1]!) < double.parse(m[3]!) * scale);
+}
+
+/// Checks a screen from the top to the very bottom.
+Future<void> scan(WidgetTester tester, String where, double scale) async {
+  // The page's own list: the tallest vertical scrollable on screen, not a
+  // horizontal row of chips above it.
+  ScrollPosition? vertical() {
+    ScrollableState? best;
+    for (final element in find.byType(Scrollable).hitTestable().evaluate()) {
+      final state = (element as StatefulElement).state as ScrollableState;
+      if (state.position.axis != Axis.vertical) continue;
+      if (best == null || state.context.size!.height > best.context.size!.height) best = state;
+    }
+    return best?.position;
   }
+  // A page that swaps its content keeps the old scroll offset: start at the top.
+  vertical()?.jumpTo(0);
+  await tester.pumpAndSettle();
+  for (var i = 0; i < 300; i++) {
+    await check(tester, '$where, screen ${i + 1}', scale);
+    final position = vertical();
+    if (position == null || position.pixels >= position.maxScrollExtent) return;
+    position.jumpTo(position.pixels + position.viewportDimension * .8 > position.maxScrollExtent
+      ? position.maxScrollExtent : position.pixels + position.viewportDimension * .8);
+    await tester.pumpAndSettle();
+  }
+  fail('$where did not reach the bottom');
 }
 
 Future<void> back(WidgetTester tester) async {
@@ -87,16 +111,16 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('其他入口').first);
         await tester.pumpAndSettle();
-        await scan(tester, 'merchant details');
+        await scan(tester, 'merchant details', scale);
         await back(tester);
         await tester.tap(find.byTooltip('清除搜尋'));
         await tester.pumpAndSettle();
-        await scan(tester, 'home');
+        await scan(tester, 'home', scale);
 
         for (final tab in ['分類', '收藏', '設定']) {
           await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
           await tester.pumpAndSettle();
-          await scan(tester, tab);
+          await scan(tester, tab, scale);
         }
         for (final page in ['到期提醒', '使用統計', '新增自訂會員', '隱私與服務條款', '功能說明', '版本更新紀錄', '問題回報']) {
           final settings = find.byType(Scrollable).first;
@@ -108,7 +132,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(row.last);
           await tester.pumpAndSettle();
-          await scan(tester, page);
+          await scan(tester, page, scale);
           await back(tester);
         }
         semantics.dispose();
@@ -122,13 +146,13 @@ void main() {
         useScreen(tester, scale, brightness);
         await tester.pumpWidget(themed(brightness, const WalletPage()));
         await tester.pump();
-        await scan(tester, 'locked wallet');
+        await scan(tester, 'locked wallet', scale);
         await tester.tap(find.text('解鎖會員錢包'));
         await wallet.settle(tester);
-        await scan(tester, 'wallet');
+        await scan(tester, 'wallet', scale);
         await tester.tap(find.text(cafe.name));
         await wallet.settle(tester);
-        await scan(tester, 'barcode');
+        await scan(tester, 'barcode', scale);
         semantics.dispose();
       });
 
@@ -141,10 +165,10 @@ void main() {
         final phone = cloud.Phone(server);
         await tester.pumpWidget(themed(brightness, CloudBackupPage(deps: phone.deps, preview: true)));
         await cloud.settle(tester);
-        await scan(tester, 'cloud backup, signed out');
+        await scan(tester, 'cloud backup, signed out', scale);
         await cloud.enable(tester);
         await tester.pumpAndSettle();
-        await scan(tester, 'cloud backup, on');
+        await scan(tester, 'cloud backup, on', scale);
         semantics.dispose();
       });
     }
