@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:membership_hub/hub_language.dart';
 import 'package:membership_hub/merchant.dart';
@@ -113,6 +115,32 @@ void main(){
     expect(tester.widget<FilledButton>(find.ancestor(of:find.text('新增提醒'),matching:find.byWidgetPredicate((w)=>w is FilledButton))).onPressed,isNull);
     final prefs=(await tester.runAsync(SharedPreferences.getInstance))!;
     expect(prefs.getString(remindersKey),'not json');
+  });
+
+  testWidgets('the reminder time is not split across lines',(tester) async {
+    SharedPreferences.setMockInitialValues({remindersKey:jsonEncode([
+      {'id':'1','label':'晨光咖啡 生日券','expiry':dateLabel(calendarDate(DateTime.now().add(const Duration(days:5)))),'lead':3},
+    ])});
+    for(final width in [320.0,360.0,393.0,412.0]){
+      tester.view.physicalSize=Size(width*3,2340);
+      tester.view.devicePixelRatio=3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const MaterialApp(locale:Locale('zh','TW'),supportedLocales:[Locale('zh','TW')],
+        localizationsDelegates:GlobalMaterialLocalizations.delegates,home:ReminderPage()));
+      await settle(tester);
+      final text=find.textContaining('提醒：');
+      expect(text,findsOneWidget);
+      final paragraph=tester.renderObject<RenderParagraph>(find.descendant(of:text,matching:find.byType(RichText)));
+      final value=paragraph.text.toPlainText();
+      // The clock part after the date, for example "上午 9:00".
+      final start=value.indexOf('提醒：')+3+11;
+      final time=value.substring(start).replaceAll('\u2060','');
+      expect(time,contains(':'));
+      final lines={for(var i=start;i<value.length;i++)
+        paragraph.getOffsetForCaret(TextPosition(offset:i),Rect.zero).dy};
+      expect(lines,hasLength(1),reason:'"$time" wraps at width $width');
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('usage ranks merchants by launches',(tester) async {
