@@ -36,3 +36,13 @@ iOS 另需 `GOOGLE_IOS_CLIENT_ID`，而且要**同時**用在兩個地方：
 - `flutter build ios` 時以 `--dart-define=GOOGLE_IOS_CLIENT_ID=...` 傳入：`CloudConfig.configuredFor(ios:true)` 要求格式正確才在 iOS 顯示雲端備份，`google_sign_in` 初始化時也用這個值。
 
 少了任一處，iOS 的 Google 登入會讓 App 閃退，所以 iOS 缺這個值時一律隱藏雲端備份。Android 不需要。
+
+### GitHub Actions
+
+`build.yml` 從 repository variables 讀取 `FIREBASE_API_KEY`、`GOOGLE_SERVER_CLIENT_ID`、`GOOGLE_IOS_CLIENT_ID`（Settings → Secrets and variables → Actions → **Variables** 分頁，不是 Secrets），傳給 `prepare.sh` 與 `--dart-define`。建置前 `tools/check_cloud_config.sh` 會先檢查：
+
+- 三個都沒設定：通過，雲端備份不可用。
+- 只設了 API 金鑰或 Web 用戶端 ID 其中一個、格式不對（API 金鑰應為 `AIza` 開頭 39 字元；用戶端 ID 為 `數字-英數.apps.googleusercontent.com`），或 iOS 用戶端 ID 誤填成 Web 用戶端 ID：建置失敗，記錄只顯示變數名稱。
+- 沒有 `GOOGLE_IOS_CLIENT_ID`：Android 可用，iOS 隱藏雲端備份。
+
+目前所有建置都是商店版，`cloudBackupReleased` 為 false，所以設定好變數後畫面上仍看不到雲端備份；要讓測試版顯示，需另外決定開放方式。

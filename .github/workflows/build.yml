@@ -23,6 +23,11 @@ env:
   PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
   TERMS_OF_SERVICE_URL: ${{ vars.TERMS_OF_SERVICE_URL }}
   SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+  # Cloud backup (docs/firebase-setup.md). Empty values leave it unavailable;
+  # store builds keep it hidden until cloudBackupReleased is turned on.
+  FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+  GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+  GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
 
 jobs:
   android:
@@ -68,6 +73,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Prepare and test
         run: |
+          bash tools/check_cloud_config.sh
           bash tools/prepare.sh "$RUNNER_TEMP/membership_store"
           python3 tools/check_store_manifest.py "$RUNNER_TEMP/membership_store/android/app/src/main/AndroidManifest.xml"
           cd "$RUNNER_TEMP/membership_store"
@@ -80,7 +86,9 @@ jobs:
           flutter build appbundle --release \
             --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" \
             --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL" \
-            --dart-define=SUPPORT_URL="$SUPPORT_URL"
+            --dart-define=SUPPORT_URL="$SUPPORT_URL" \
+            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
           bundle=build/app/outputs/bundle/release/app-release.aab
           bundletool="$RUNNER_TEMP/bundletool.jar"
           curl -fsSL --retry 3 -o "$bundletool" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
@@ -116,9 +124,13 @@ jobs:
           cache: true
       - name: Verify App Store source compiles
         run: |
+          bash tools/check_cloud_config.sh
           bash tools/prepare.sh "$RUNNER_TEMP/membership_store"
           cd "$RUNNER_TEMP/membership_store"
           flutter build ios --release --no-codesign \
             --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" \
             --dart-define=TERMS_OF_SERVICE_URL="$TERMS_OF_SERVICE_URL" \
-            --dart-define=SUPPORT_URL="$SUPPORT_URL"
+            --dart-define=SUPPORT_URL="$SUPPORT_URL" \
+            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID"
