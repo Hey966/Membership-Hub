@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刪除 Membership Hub 帳號與雲端資料</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<!-- 草稿：雲端備份開放前不要搬到 backend/public/。上線時複製到 backend/public/delete-account/index.html，並在其他頁面的 nav 加連結。 -->
+<nav><a href="/privacy/">隱私權政策</a><a href="/terms/">服務條款</a><a href="/support/">支援</a></nav>
+<h1>刪除 Membership Hub 帳號與雲端資料</h1>
+<p class="meta">適用於 Hey966 Lab 提供的 Membership Hub（套件名稱 com.hey966.membership_hub）。</p>
+
+<p>Membership Hub 只有在你開啟「雲端備份」時才會建立帳號。沒有使用雲端備份的人沒有帳號，我們的伺服器也沒有你的會員資料，只要在 App 內刪除資料或移除 App 即可。</p>
+
+<h2>方法一：在 App 內刪除（立即完成）</h2>
+<ol>
+<li>開啟 Membership Hub，進入「設定 → 雲端備份」。</li>
+<li>如果顯示「使用 Google 登入」，請先用當初開啟雲端備份的 Google 帳號登入。</li>
+<li>按「刪除雲端資料與帳號」，確認後通過裝置驗證（指紋、臉部或裝置密碼）。</li>
+<li>畫面顯示「雲端資料與帳號已刪除」即完成。</li>
+</ol>
+<p>手機上的會員資料不受影響。如果也要刪除手機上的資料，請在 App 內刪除或直接移除 App。</p>
+
+<h2>方法二：無法使用 App 時，來信要求刪除</h2>
+<p>例如手機遺失、App 已移除，請用<strong>當初登入的 Google 帳號</strong>寄信到 <a href="mailto:jack01140206@gmail.com?subject=Membership%20Hub%20%E5%88%AA%E9%99%A4%E5%B8%B3%E8%99%9F">jack01140206@gmail.com</a>，主旨寫「Membership Hub 刪除帳號」。</p>
+<p>我們會在 7 個工作天內確認寄件人與帳號相符，並刪除帳號與雲端資料，完成後回信通知。若寄件信箱與帳號不同，我們會請你從該帳號再寄一次，以免他人冒名刪除。<strong>請勿在信中提供同步密碼、復原碼或會員條碼。</strong></p>
+
+<h2>會刪除哪些資料</h2>
+<ul>
+<li><strong>帳號：</strong>Firebase Authentication 中的使用者紀錄，包括使用者 ID，以及 Google 帳號提供的 Email、名稱與大頭貼網址。</li>
+<li><strong>雲端備份：</strong>加密後的備份內容，以及版本編號、資料大小、裝置類型（Android 或 iPhone）、更新時間等資訊。</li>
+</ul>
+<p>刪除後無法復原。資料會立即從服務中移除；我們使用的 Google Cloud（Firebase）可能需要一段時間，才會從其系統備份中完全清除。</p>
+
+<h2>會保留哪些資料</h2>
+<ul>
+<li>你手機上的資料，以及你自己匯出的加密備份檔。</li>
+<li>你寄給我們的 Email 與問題回報，這些不屬於帳號資料。如需刪除，請另外在信中說明。</li>
+</ul>
+
+<h2>只想停用、不想刪除</h2>
+<p>在「設定 → 雲端備份」按「關閉這台裝置的雲端備份」或「登出」，雲端資料會保留，之後可以用同步密碼或復原碼重新開啟。</p>
+
+<footer>相關文件：<a href="/privacy/">隱私權政策</a>・<a href="/terms/">服務條款</a>・<a href="/support/">支援</a></footer>
+</main>
+</body>
+</html>
