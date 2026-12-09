@@ -116,6 +116,31 @@ PLEASE NOTE
 • Available in Traditional Chinese and English, with light and dark themes.
 ```
 
+## 版本資訊（v2.0.0）
+
+Play Console 建立版本時的「版本資訊」，上限 500 字元。只寫使用者看得到的改變，不提 Pro、雲端備份（只在內部測試版）或其他發行管道。App 內「版本更新紀錄」的 v2.0.0 另外寫了 Pro 預覽暫停與 Ocard 開啟方式，給從舊版更新的人看。
+
+```
+<zh-TW>
+・首次在 Google Play 推出，之後的更新由 Play 商店處理
+・新的 App 圖示
+・設定頁可送出問題回報，並開啟隱私權政策、服務條款與支援頁
+・修正設定頁版本顯示、提醒時間斷行與大字體時的首頁排版
+・移除自訂會員前會先確認
+・從舊版更新時，收藏、會員錢包、提醒與自訂入口都會保留
+</zh-TW>
+<en-US>
+- First release on Google Play; future updates come through the Play Store
+- New app icon
+- Send a problem report and open the privacy policy, terms and support page from Settings
+- Fixed the version shown in Settings, reminder times breaking across lines and the home layout with large text
+- Removing a custom entry now asks first
+- Updating from an earlier version keeps your favorites, wallet, reminders and custom entries
+</en-US>
+```
+
+字數：繁中 146 字元、英文 426 字元。Play Console 可直接貼上含 `<zh-TW>` 標籤的整段，會分別填入兩種語言。
+
 ## 其他欄位建議
 
 | 欄位 | 建議 |
