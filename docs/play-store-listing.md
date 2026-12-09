@@ -147,7 +147,7 @@ Play Console 建立版本時的「版本資訊」，上限 500 字元。只寫�
 | --- | --- |
 | 應用程式類別 | 購物（Shopping） |
 | 標記 | 會員卡、集點（依 Play Console 可選項目） |
-| 聯絡 Email | jack01140206@gmail.com（與支援頁相同） |
+| 聯絡 Email | hey966lab@gmail.com（與支援頁相同） |
 | 網站 | `https://membership-hub-feedback.netlify.app/support/`（PR #7 合併後） |
 | 隱私權政策 | `https://membership-hub-feedback.netlify.app/privacy/`（PR #7 合併後） |
 | 內容分級問卷 | 無暴力、色情、賭博、使用者互動或分享位置，預期為最低分級 |
