@@ -62,6 +62,17 @@
 
 可選的第 7、8 張：設定裡的加密備份畫面（標題「加密備份，換機不怕」），或深色主題的首頁（「淺色、深色都好看」）。
 
+## 已產生的截圖（可直接上傳）
+
+[`store-assets/screenshots/zh-TW/`](store-assets/screenshots/zh-TW/) 有依上表產生的 7 張 1080×1920 截圖（第 1–6 張，加上深色首頁）。這些截圖是用 App 實際的畫面程式，配上本頁的虛構範例資料繪製，上方加了標題。可以直接上傳到 Play Console，不想用的話，照下面的方式自己拍也可以。
+
+- 重新產生：`bash tools/store_screenshots.sh <含繁體中文的字型檔>`（例如 Linux 的 `/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc`）。這會執行 `test/store_screenshots_test.dart`，一般跑測試時會自動略過，再由 `tools/frame_screenshots.py` 加上標題。
+- 與實機的差異：
+  - 中文字型是產生時指定的字型（目前是文泉驛正黑），不是 Android 內建的字型。
+  - 畫面沒有系統狀態列。
+  - 到期提醒的日期以產生當天往後推算。
+  - 想要和手機上看到的完全一樣，就用實機拍。
+
 ## 拍攝前檢查
 
 - 畫面上沒有任何真實店名或商標。拍首頁前確認類別篩選停在「範例店家」；搜尋只用範例店名，例如「晨光」。
