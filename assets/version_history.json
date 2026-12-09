@@ -1,10 +1,10 @@
 [
   {
     "version": "2.0.0",
-    "changes": "新增公開服務條款入口",
-    "method": "商店版可從隱私與服務條款頁開啟公開文件。",
-    "changesEn": "Added a link to the published terms of service",
-    "methodEn": "Store builds can open the published document from Privacy and Terms."
+    "changes": "改由應用程式商店發行，新圖示、問題回報與多項修正",
+    "method": "更新改由應用程式商店處理。新的 App 圖示。設定頁可送出問題回報，並開啟隱私權政策、服務條款與支援頁。Ocard 會員卡改為由你在 Ocard 中自行開啟。修正設定頁版本顯示、提醒時間斷行與大字體時的首頁排版；移除自訂會員前會先確認。Pro 預覽功能暫停提供，原有的卡片外觀與標籤資料仍保留在手機上。",
+    "changesEn": "Now distributed through app stores, with a new icon, problem reports and fixes",
+    "methodEn": "Updates now come from the app store. New app icon. Settings can send a problem report and open the privacy policy, terms of service and support page. Open Ocard member cards yourself in Ocard. Fixed the version shown in Settings, reminder times breaking across lines and the home screen layout with large text; removing a custom entry now asks first. The Pro preview is paused; existing card styles and tags stay on your phone."
   },
   {
     "version": "1.9.0",
