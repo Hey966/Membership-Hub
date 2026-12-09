@@ -159,4 +159,4 @@ Play Console 建立版本時的「版本資訊」，上限 500 字元。只寫�
 - 應用程式圖示 512×512 PNG：[`store-assets/play-icon-512.png`](store-assets/play-icon-512.png)。原創圖案（兩張疊放的會員卡、磁條與條碼線），不含任何商家商標；與手機桌面圖示同一張圖。
 - 主題圖片 1024×500：[`store-assets/play-feature-graphic-1024x500.png`](store-assets/play-feature-graphic-1024x500.png)。只放英文名稱 Membership Hub 與圖示，文字放左側、避開 Play 可能裁切的邊緣；不放中文標語，以免和商店名稱重複。
 - 原始檔在 `platform/icon/*.svg`，修改後執行 `python3 tools/render_icons.py` 重新輸出（需要 Node 版 Playwright 與 Pillow），App 圖示由 `tools/prepare.sh` 在建置時放入 Android 與 iOS 專案。
-- 手機截圖至少 2 張（建議 4 到 8 張）：搜尋首頁、商家詳情、收藏、會員錢包（使用範例條碼，不要用真實會員碼）、到期提醒、設定與備份。截圖不要出現商家商標或真實個資。
+- 手機截圖：[`store-assets/screenshots/zh-TW/`](store-assets/screenshots/zh-TW/) 已有 7 張可直接上傳的範例截圖，產生方式見 [play-screenshots.md](play-screenshots.md)。以下是原本的拍攝規劃：手機截圖至少 2 張（建議 4 到 8 張）：搜尋首頁、商家詳情、收藏、會員錢包（使用範例條碼，不要用真實會員碼）、到期提醒、設定與備份。截圖不要出現商家商標或真實個資。
